@@ -36,13 +36,25 @@ CREATE TABLE IF NOT EXISTS stores (
 );
 CREATE INDEX IF NOT EXISTS stores_city ON stores(city);
 
--- Do 3 najjeftinije ponude po (stavka, lanac). cost = cijena za pokrivanje ciljne količine.
+-- Kanonske marke (catalog/brendovi.toml + automatsko prepoznavanje trgovačkih marki).
+CREATE TABLE IF NOT EXISTS brands (
+  slug   TEXT PRIMARY KEY,
+  name   TEXT NOT NULL,
+  maker  TEXT NOT NULL,        -- proizvođač: nadređena grupa (Vindija za 'Z bregov)
+  kind   TEXT NOT NULL,        -- robna | trgovacka
+  chains INTEGER NOT NULL,     -- u koliko lanaca se marka pojavljuje
+  offers INTEGER NOT NULL
+);
+
+-- Najjeftinija ponuda po (stavka, lanac, marka), do 8 po lancu.
+-- cost = cijena za pokrivanje ciljne količine.
 CREATE TABLE IF NOT EXISTS offers (
   item_id      INTEGER NOT NULL,
   chain        TEXT NOT NULL,
   rank         INTEGER NOT NULL,
   product_name TEXT NOT NULL,
-  brand        TEXT,
+  brand        TEXT,           -- neobrađeno polje iz cjenika
+  brand_slug   TEXT,           -- brands.slug (NULL = marka nije prepoznata)
   ean          TEXT,
   price        REAL NOT NULL,
   packs        INTEGER NOT NULL,
@@ -54,6 +66,8 @@ CREATE TABLE IF NOT EXISTS offers (
   max_price    REAL
 );
 CREATE INDEX IF NOT EXISTS offers_item ON offers(item_id, rank);
+-- Indeks po marki stvara data/prices.sql (tablicu offers svaki put iznova gradi ingest),
+-- da primjena ove sheme ne pukne na starijoj verziji tablice bez stupca brand_slug.
 
 CREATE TABLE IF NOT EXISTS recipes (
   slug        TEXT PRIMARY KEY,

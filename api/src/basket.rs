@@ -26,6 +26,12 @@ pub struct BasketReq {
     pub lat: Option<f64>,
     pub lon: Option<f64>,
     pub radius_km: Option<f64>,
+    /// Ograniči na odabrane marke (brands.slug; prazno = sve marke)
+    #[serde(default)]
+    pub brands: Vec<String>,
+    /// Ograniči na odabrane proizvođače (brands.maker; prazno = svi)
+    #[serde(default)]
+    pub makers: Vec<String>,
 }
 
 #[derive(Deserialize, Clone)]
@@ -34,6 +40,10 @@ struct OfferRow {
     chain: String,
     product_name: String,
     brand: Option<String>,
+    brand_slug: Option<String>,
+    brand_name: Option<String>,
+    maker: Option<String>,
+    brand_kind: Option<String>,
     #[serde(default)]
     ean: Option<String>,
     price: f64,
@@ -66,7 +76,13 @@ pub struct Line {
     item_name: String,
     chain: String,
     product: String,
+    /// marka kako je zapisana u cjeniku
     brand: Option<String>,
+    /// kanonska marka iz tablice brands
+    brand_slug: Option<String>,
+    brand_name: Option<String>,
+    maker: Option<String>,
+    brand_kind: Option<String>,
     ean: Option<String>,
     price: f64,
     packs: u32,
@@ -150,8 +166,11 @@ pub async fn compute(db: &D1Database, req: BasketReq) -> Result<BasketResp> {
 
     let offers: Vec<OfferRow> = db
         .prepare(format!(
-            "SELECT item_id, chain, product_name, brand, ean, price, size, unit_price, stores, min_price, max_price
-             FROM offers WHERE item_id IN ({ph})"
+            "SELECT o.item_id, o.chain, o.product_name, o.brand, o.brand_slug, b.name AS brand_name,
+                    b.maker, b.kind AS brand_kind, o.ean, o.price, o.size, o.unit_price, o.stores,
+                    o.min_price, o.max_price
+             FROM offers o LEFT JOIN brands b ON b.slug = o.brand_slug
+             WHERE o.item_id IN ({ph})"
         ))
         .bind(&ids)?
         .all()
@@ -180,10 +199,20 @@ pub async fn compute(db: &D1Database, req: BasketReq) -> Result<BasketResp> {
         .filter(|c| near.as_ref().map_or(true, |n| n.contains_key(&c.code)))
         .collect();
 
+    // filtar marki / proizvođača (prazno = bez ograničenja)
+    let want_brands: HashSet<&str> = req.brands.iter().map(|s| s.as_str()).collect();
+    let want_makers: HashSet<&str> = req.makers.iter().map(|s| s.as_str()).collect();
+
     // najbolja ponuda po (lanac, stavka) uz preračun pakiranja za traženu količinu
     let mut best: HashMap<(String, i64), Line> = HashMap::new();
     for o in offers {
         let Some(it) = items.get(&o.item_id) else { continue };
+        if !want_brands.is_empty() && !o.brand_slug.as_deref().is_some_and(|s| want_brands.contains(s)) {
+            continue;
+        }
+        if !want_makers.is_empty() && !o.maker.as_deref().is_some_and(|m| want_makers.contains(m)) {
+            continue;
+        }
         let q = qty.get(&o.item_id).copied().unwrap_or(1.0);
         let packs = packs_for(it, q, o.size);
         let cost = round2(o.price * packs as f64);
@@ -201,6 +230,10 @@ pub async fn compute(db: &D1Database, req: BasketReq) -> Result<BasketResp> {
                     chain: o.chain,
                     product: o.product_name,
                     brand: o.brand.filter(|b| !b.is_empty()),
+                    brand_slug: o.brand_slug,
+                    brand_name: o.brand_name,
+                    maker: o.maker,
+                    brand_kind: o.brand_kind,
                     ean: o.ean.filter(|e| e.len() >= 8 && e.bytes().all(|b| b.is_ascii_digit())),
                     price: o.price,
                     packs,

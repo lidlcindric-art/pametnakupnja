@@ -17,7 +17,10 @@ function ProductImg({ ean, fallback }: { ean?: string | null; fallback: string }
   );
 }
 
-function Lines({ lines, byId, showChain, names }: { lines: Line[]; byId: Map<number, Item>; showChain?: boolean; names: Map<string, string> }) {
+function Lines({ lines, byId, showChain, names, compare }: {
+  lines: Line[]; byId: Map<number, Item>; showChain?: boolean; names: Map<string, string>;
+  compare: (i: Item) => void;
+}) {
   return (
     <ul className="lines-p">
       {lines.map((l) => {
@@ -28,9 +31,20 @@ function Lines({ lines, byId, showChain, names }: { lines: Line[]; byId: Map<num
             <div className="grow">
               <b>{l.item_name}</b>
               <div className="muted small">
-                {l.product}{l.brand && !l.product.toLowerCase().includes(l.brand.toLowerCase()) ? ` · ${l.brand}` : ""}
+                {l.product}
                 {size ? ` · ${size}` : ""}
                 {showChain ? <> · <span className="tag">{names.get(l.chain) ?? l.chain}</span></> : null}
+              </div>
+              <div className="muted small">
+                {l.brand_name ? (
+                  <>
+                    <span className="bmark">{l.brand_name}{l.brand_kind === "trgovacka" ? " 🏪" : ""}</span>
+                    {l.maker && l.maker !== l.brand_name ? ` · ${l.maker}` : ""}
+                  </>
+                ) : l.brand ? <span className="bmark">{l.brand}</span> : <span className="bmark none">marka nepoznata</span>}
+                {byId.get(l.item_id) && (
+                  <button className="link cmp-link" onClick={() => compare(byId.get(l.item_id)!)}>⚖ usporedi marke</button>
+                )}
               </div>
               {l.min_price != null && l.max_price != null && l.max_price - l.min_price > 0.009 && (
                 <div className="muted xs">{eur(l.min_price)}–{eur(l.max_price)} ovisno o poslovnici</div>
@@ -47,7 +61,10 @@ function Lines({ lines, byId, showChain, names }: { lines: Line[]; byId: Map<num
   );
 }
 
-function ComboCard({ icon, title, hint, c, byId, names }: { icon: string; title: string; hint: string; c: Combo; byId: Map<number, Item>; names: Map<string, string> }) {
+function ComboCard({ icon, title, hint, c, byId, names, compare }: {
+  icon: string; title: string; hint: string; c: Combo; byId: Map<number, Item>;
+  names: Map<string, string>; compare: (i: Item) => void;
+}) {
   const [open, setOpen] = useState(false);
   return (
     <div className={"card combo" + (open ? " open" : "")}>
@@ -62,7 +79,7 @@ function ComboCard({ icon, title, hint, c, byId, names }: { icon: string; title:
           <span className="save">{hint}</span>
         </span>
       </button>
-      {open && <Lines lines={c.lines} byId={byId} showChain names={names} />}
+      {open && <Lines lines={c.lines} byId={byId} showChain names={names} compare={compare} />}
     </div>
   );
 }
@@ -73,11 +90,12 @@ function km(c: ChainTotal) {
 }
 
 export default function Results({
-  basket, byId, meta, names, chains, setChains, setQty, L, clear, goCatalog, goRecipes, say,
+  basket, byId, meta, names, chains, setChains, setQty, L, clear, goCatalog, goRecipes, say, compare,
 }: {
   L: LocState; basket: Basket; byId: Map<number, Item>; meta: Meta | null; names: Map<string, string>;
   chains: string[]; setChains: (c: string[]) => void; setQty: (id: number, q: number) => void;
   clear: () => void; goCatalog: () => void; goRecipes: () => void; say: (m: string) => void;
+  compare: (i: Item) => void;
 }) {
   const [res, setRes] = useState<(BasketResp & { offline?: boolean }) | null>(null);
   const [err, setErr] = useState<string | null>(null);
@@ -233,10 +251,10 @@ export default function Results({
           {(res.best_pair || (res.cherry_pick.chains.length > 1 && res.cherry_pick.total < best.total - 0.01)) && (
             <div className="combos">
               {res.best_pair && (
-                <ComboCard icon="✌️" title="Kupi u dvije trgovine" hint={`−${eur(Math.max(0, best.total - res.best_pair.total))}`} c={res.best_pair} byId={byId} names={names} />
+                <ComboCard icon="✌️" title="Kupi u dvije trgovine" hint={`−${eur(Math.max(0, best.total - res.best_pair.total))}`} c={res.best_pair} byId={byId} names={names} compare={compare} />
               )}
               {res.cherry_pick.chains.length > 1 && (
-                <ComboCard icon="🎯" title="Svaku namirnicu najjeftinije" hint={`${res.cherry_pick.chains.length} trgovine`} c={res.cherry_pick} byId={byId} names={names} />
+                <ComboCard icon="🎯" title="Svaku namirnicu najjeftinije" hint={`${res.cherry_pick.chains.length} trgovine`} c={res.cherry_pick} byId={byId} names={names} compare={compare} />
               )}
             </div>
           )}
@@ -273,7 +291,7 @@ export default function Results({
                           <b>{km(c)}</b>
                         </a>
                       )}
-                      <Lines lines={c.lines} byId={byId} names={names} />
+                      <Lines lines={c.lines} byId={byId} names={names} compare={compare} />
                       {c.missing.length > 0 && (
                         <p className="muted small">Nema u ponudi: {c.missing.map((i) => byId.get(i)?.name).join(", ")}</p>
                       )}

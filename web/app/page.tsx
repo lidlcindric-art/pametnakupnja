@@ -4,6 +4,7 @@ import { api, type Item, type Meta } from "@/lib/api";
 import Catalog from "@/components/Catalog";
 import Recipes from "@/components/Recipes";
 import Results from "@/components/Results";
+import Compare from "@/components/Compare";
 import InstallButton from "@/components/InstallButton";
 import Toast from "@/components/Toast";
 import Qty from "@/components/Qty";
@@ -29,6 +30,7 @@ export default function Home() {
   const [err, setErr] = useState<string | null>(null);
   const [chains, setChains] = useState<string[]>([]);
   const [toast, setToast] = useState<string | null>(null);
+  const [cmp, setCmp] = useState<Item | null>(null); // otvorena usporedba marki
   const toastT = useRef<ReturnType<typeof setTimeout>>(undefined);
   const L = useLocation();
 
@@ -126,7 +128,7 @@ export default function Home() {
 
         <div className={"layout" + (tab === "kosarica" ? " single" : "")}>
           <section className="content">
-            {tab === "katalog" && <Catalog items={items} basket={basket} add={add} setQty={setQty} />}
+            {tab === "katalog" && <Catalog items={items} basket={basket} add={add} setQty={setQty} compare={setCmp} />}
             {tab === "recepti" && (
               <Recipes byId={byId} basket={basket} addMany={addMany} goBasket={() => setTab("kosarica")} />
             )}
@@ -134,6 +136,7 @@ export default function Home() {
               <Results
                 L={L} basket={basket} byId={byId} meta={meta} names={names} chains={chains} setChains={setChains}
                 setQty={setQty} clear={() => setBasket({})} goCatalog={() => setTab("katalog")} goRecipes={() => setTab("recepti")} say={say}
+                compare={setCmp}
               />
             )}
           </section>
@@ -201,6 +204,8 @@ export default function Home() {
           </button>
         ))}
       </nav>
+
+      {cmp && <Compare item={cmp} close={() => setCmp(null)} add={add} inBasket={!!basket[cmp.id]} />}
 
       <Toast msg={toast} />
     </>

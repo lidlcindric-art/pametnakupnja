@@ -12,3 +12,4 @@ data/*
 .dev.vars
 data/geo/osm/
 pages/.wrangler/
+*.tsbuildinfo

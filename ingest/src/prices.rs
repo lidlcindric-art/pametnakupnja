@@ -1,5 +1,6 @@
 //! Cijene: preuzimanje dnevnih arhiva s api.cijene.dev i agregacija po lancu i stavci kataloga.
 
+use crate::brand::{Brand, Brands};
 use crate::catalog::Catalog;
 use crate::norm::{fold, parse_num, size_from_columns, size_from_name, Dim};
 use crate::sql::{q, SqlWriter};
@@ -147,6 +148,8 @@ fn plan_archives(cache: &Path) -> Result<Vec<(PathBuf, String, Vec<String>)>> {
 struct Product {
     name: String,
     brand: String,
+    /// kanonska marka (+ proizvođač) iz catalog/brendovi.toml
+    canon: Option<Brand>,
     ean: String,
     size: Option<(f64, Dim)>,
     items: Vec<usize>,
@@ -159,6 +162,7 @@ pub struct Offer {
     pub chain: String,
     pub name: String,
     pub brand: String,
+    pub canon: Option<Brand>,
     pub ean: String,
     pub price: f64,
     pub packs: u32,
@@ -196,6 +200,7 @@ fn process_chain(
     zip: &mut zip::ZipArchive<File>,
     chain: &str,
     cat: &Catalog,
+    brands: &Brands,
 ) -> Result<(Vec<Offer>, Vec<StoreRow>, usize)> {
     // 1) proizvodi
     let mut products: HashMap<String, Product> = HashMap::new();
@@ -229,11 +234,14 @@ fn process_chain(
             }
             let g = |c: Option<usize>| c.and_then(|i| rec.get(i)).unwrap_or("").trim().to_string();
             let size = size_from_name(&fname).or_else(|| size_from_columns(&g(cu), &g(cq)));
+            let raw_brand = g(cbr);
+            let canon = brands.resolve(&raw_brand, &fname);
             products.insert(
                 rec.get(ci).unwrap_or("").trim().to_string(),
                 Product {
                     name,
-                    brand: g(cbr),
+                    brand: raw_brand,
+                    canon,
                     ean: g(cb),
                     size,
                     items,
@@ -333,6 +341,7 @@ fn process_chain(
                     chain: chain.to_string(),
                     name: p.name.clone(),
                     brand: p.brand.clone(),
+                    canon: p.canon.clone(),
                     ean: p.ean.clone(),
                     price,
                     packs,
@@ -350,10 +359,17 @@ fn process_chain(
     for (_, mut v) in per_item {
         // cijena pa "dostupnost" (više poslovnica = pouzdanije)
         v.sort_by(|a, b| a.cost.partial_cmp(&b.cost).unwrap().then(b.stores.cmp(&a.stores)));
-        offers.extend(v.into_iter().take(10));
+        offers.extend(v.into_iter().take(40));
     }
     Ok((offers, stores, total_products))
 }
+
+/// Koliko ponuda (različitih marki) držimo po lancu i stavci.
+const OFFERS_PER_CHAIN: usize = 8;
+
+const OFFERS_DDL: &str = "CREATE TABLE IF NOT EXISTS offers (item_id INTEGER NOT NULL, chain TEXT NOT NULL, rank INTEGER NOT NULL, product_name TEXT NOT NULL, brand TEXT, brand_slug TEXT, ean TEXT, price REAL NOT NULL, packs INTEGER NOT NULL, cost REAL NOT NULL, size REAL, unit_price REAL, stores INTEGER NOT NULL, min_price REAL, max_price REAL); CREATE INDEX IF NOT EXISTS offers_item ON offers(item_id, rank); CREATE INDEX IF NOT EXISTS offers_brand ON offers(brand_slug);";
+
+const BRANDS_DDL: &str = "CREATE TABLE IF NOT EXISTS brands (slug TEXT PRIMARY KEY, name TEXT NOT NULL, maker TEXT NOT NULL, kind TEXT NOT NULL, chains INTEGER NOT NULL, offers INTEGER NOT NULL);";
 
 const STORES_DDL: &str = "CREATE TABLE IF NOT EXISTS stores (chain TEXT NOT NULL, store_id TEXT NOT NULL, type TEXT, address TEXT, city TEXT, zipcode TEXT, lat REAL, lon REAL, geo TEXT); CREATE INDEX IF NOT EXISTS stores_lat ON stores(lat); CREATE INDEX IF NOT EXISTS stores_city ON stores(city);";
 
@@ -373,8 +389,9 @@ fn load_geo(path: &str) -> HashMap<String, (f64, f64, String)> {
     raw.into_iter().filter_map(|(k, v)| v.filter(|v| v.2 != "town").map(|v| (k, v))).collect()
 }
 
-pub fn run(catalog: &str, cache: &str, out: &str, report: bool) -> Result<()> {
+pub fn run(catalog: &str, brands_path: &str, cache: &str, out: &str, report: bool) -> Result<()> {
     let cat = Catalog::load(catalog)?;
+    let brands = Brands::load(brands_path)?;
     let geo = load_geo("data/geo/stores.json");
     let plan = plan_archives(Path::new(cache))?;
     let mut all_offers: Vec<Offer> = Vec::new();
@@ -383,7 +400,7 @@ pub fn run(catalog: &str, cache: &str, out: &str, report: bool) -> Result<()> {
     for (path, date, chains) in &plan {
         let mut zip = zip::ZipArchive::new(File::open(path)?)?;
         for chain in chains {
-            match process_chain(&mut zip, chain, &cat) {
+            match process_chain(&mut zip, chain, &cat, &brands) {
                 Ok((offers, stores, nprod)) => {
                     let items_cov = offers.iter().map(|o| o.item_id).collect::<HashSet<_>>().len();
                     eprintln!(
@@ -406,12 +423,20 @@ pub fn run(catalog: &str, cache: &str, out: &str, report: bool) -> Result<()> {
         m.4 = all_offers.iter().filter(|o| o.chain == m.0).map(|o| o.item_id).collect::<HashSet<_>>().len();
     }
 
+    let mut all_offers = all_offers;
+    let brand_rows = finalize_brands(&mut all_offers);
+
     if report {
         print_report(&cat, &all_offers);
+        print_brand_report(&all_offers, &brand_rows);
     }
 
     let mut w = SqlWriter::create(out)?;
-    w.raw("DELETE FROM offers;")?;
+    // offers i brands uvijek iznova (shema se razvija: brand_slug)
+    w.raw("DROP TABLE IF EXISTS offers;")?;
+    w.raw(OFFERS_DDL)?;
+    w.raw("DROP TABLE IF EXISTS brands;")?;
+    w.raw(BRANDS_DDL)?;
     // stores tablicu uvijek iznova kreiramo (shema se razvija: lat/lon)
     w.raw("DROP TABLE IF EXISTS stores;")?;
     w.raw(STORES_DDL)?;
@@ -452,10 +477,17 @@ pub fn run(catalog: &str, cache: &str, out: &str, report: bool) -> Result<()> {
         }),
     )?;
     w.insert(
+        "brands",
+        &["slug", "name", "maker", "kind", "chains", "offers"],
+        brand_rows.iter().map(|b| {
+            vec![q(&b.slug), q(&b.name), q(&b.maker), q(&b.kind), b.chains.to_string(), b.offers.to_string()]
+        }),
+    )?;
+    w.insert(
         "offers",
         &[
-            "item_id", "chain", "rank", "product_name", "brand", "ean", "price", "packs", "cost", "size",
-            "unit_price", "stores", "min_price", "max_price",
+            "item_id", "chain", "rank", "product_name", "brand", "brand_slug", "ean", "price", "packs", "cost",
+            "size", "unit_price", "stores", "min_price", "max_price",
         ],
         {
             let mut rank: HashMap<(usize, String), u32> = HashMap::new();
@@ -468,6 +500,7 @@ pub fn run(catalog: &str, cache: &str, out: &str, report: bool) -> Result<()> {
                     r.to_string(),
                     q(&o.name),
                     q(&o.brand),
+                    o.canon.as_ref().map(|b| q(&b.slug)).unwrap_or("NULL".into()),
                     q(&o.ean),
                     format!("{:.2}", o.price),
                     o.packs.to_string(),
@@ -489,8 +522,9 @@ pub fn run(catalog: &str, cache: &str, out: &str, report: bool) -> Result<()> {
     w.finish()?;
     let located = all_stores.iter().filter(|(_, s)| geo.contains_key(&geo_key(&s.address, &s.city))).count();
     eprintln!(
-        "💾 {out}: {} ponuda, {} lanaca, {} poslovnica ({located} s koordinatama)",
+        "💾 {out}: {} ponuda, {} marki, {} lanaca, {} poslovnica ({located} s koordinatama)",
         all_offers.len(),
+        brand_rows.len(),
         chains_meta.len(),
         all_stores.len()
     );
@@ -499,7 +533,8 @@ pub fn run(catalog: &str, cache: &str, out: &str, report: bool) -> Result<()> {
 
 /// "ZAGREB" → "Zagreb", "SLAVONSKI BROD" → "Slavonski Brod"
 /// Izbaci ponude čiji je trošak nerealno nizak u odnosu na medijan stavke preko svih lanaca
-/// (pogrešno prepoznat proizvod, krivo pakiranje, otpis), zatim zadrži 3 najbolje po lancu.
+/// (pogrešno prepoznat proizvod, krivo pakiranje, otpis), zatim po lancu zadrži
+/// najjeftiniju ponudu svake marke (do OFFERS_PER_CHAIN) — da se marke mogu usporediti.
 fn drop_outliers(offers: Vec<Offer>) -> Vec<Offer> {
     let mut by_item: BTreeMap<usize, Vec<Offer>> = BTreeMap::new();
     for o in offers {
@@ -524,7 +559,22 @@ fn drop_outliers(offers: Vec<Offer>) -> Vec<Offer> {
         }
         for (_, mut cv) in per_chain {
             cv.sort_by(|a, b| a.cost.partial_cmp(&b.cost).unwrap().then(b.stores.cmp(&a.stores)));
-            out.extend(cv.into_iter().take(3));
+            let mut seen: HashSet<String> = HashSet::new();
+            let mut kept = 0usize;
+            for o in cv {
+                // bez prepoznate marke grupiramo po nazivu proizvoda
+                let key = match &o.canon {
+                    Some(b) => b.slug.clone(),
+                    None => format!("~{}", fold(&o.name)),
+                };
+                if seen.insert(key) {
+                    out.push(o);
+                    kept += 1;
+                    if kept >= OFFERS_PER_CHAIN {
+                        break;
+                    }
+                }
+            }
         }
     }
     out
@@ -545,6 +595,89 @@ fn title_city(s: &str) -> String {
         })
         .collect::<Vec<_>>()
         .join(" ")
+}
+
+pub struct BrandRow {
+    pub slug: String,
+    pub name: String,
+    pub maker: String,
+    pub kind: String,
+    pub chains: usize,
+    pub offers: usize,
+}
+
+/// Popis marki iz zadržanih ponuda. Marku koja se pojavljuje u samo jednom
+/// lancu (i to u barem MIN_PRIVATE ponuda) tretiramo kao trgovačku marku tog
+/// lanca — tako se vlastite marke prepoznaju i bez upisa u rječnik.
+fn finalize_brands(offers: &mut [Offer]) -> Vec<BrandRow> {
+    const MIN_PRIVATE: usize = 8;
+    let names: HashMap<&str, &str> = CHAINS.iter().cloned().collect();
+    let mut agg: BTreeMap<String, (Brand, HashSet<String>, usize)> = BTreeMap::new();
+    for o in offers.iter() {
+        if let Some(b) = &o.canon {
+            let e = agg
+                .entry(b.slug.clone())
+                .or_insert_with(|| (b.clone(), HashSet::new(), 0));
+            e.1.insert(o.chain.clone());
+            e.2 += 1;
+        }
+    }
+    let mut private: HashMap<String, String> = HashMap::new();
+    let rows: Vec<BrandRow> = agg
+        .into_iter()
+        .map(|(slug, (b, chains, n))| {
+            let mut kind = b.kind.clone();
+            let mut maker = b.maker.clone();
+            if kind == "robna" && chains.len() == 1 && n >= MIN_PRIVATE {
+                let ch = chains.iter().next().unwrap();
+                kind = "trgovacka".into();
+                maker = names.get(ch.as_str()).copied().unwrap_or(ch.as_str()).to_string();
+                private.insert(slug.clone(), maker.clone());
+            }
+            BrandRow { slug, name: b.name, maker, kind, chains: chains.len(), offers: n }
+        })
+        .collect();
+    // ponude moraju nositi istu klasifikaciju kao tablica brands
+    for o in offers.iter_mut() {
+        if let Some(b) = o.canon.as_mut() {
+            if let Some(maker) = private.get(&b.slug) {
+                b.kind = "trgovacka".into();
+                b.maker = maker.clone();
+            }
+        }
+    }
+    rows
+}
+
+fn print_brand_report(offers: &[Offer], rows: &[BrandRow]) {
+    let total = offers.len();
+    let unknown = offers.iter().filter(|o| o.canon.is_none()).count();
+    let from_name = offers.iter().filter(|o| o.canon.as_ref().is_some_and(|b| b.from_name)).count();
+    println!(
+        "\n## Marke: {} kanonskih | {} ponuda bez marke ({:.0}%) | {} izvučeno iz naziva",
+        rows.len(),
+        unknown,
+        100.0 * unknown as f64 / total.max(1) as f64,
+        from_name
+    );
+    let mut by_maker: BTreeMap<&str, (usize, Vec<&BrandRow>)> = BTreeMap::new();
+    for r in rows {
+        let e = by_maker.entry(r.maker.as_str()).or_insert((0, Vec::new()));
+        e.0 += r.offers;
+        e.1.push(r);
+    }
+    let mut mk: Vec<_> = by_maker.into_iter().collect();
+    mk.sort_by(|a, b| b.1 .0.cmp(&a.1 .0));
+    for (maker, (n, brands)) in mk.into_iter().take(30) {
+        let mut bs: Vec<_> = brands.clone();
+        bs.sort_by(|a, b| b.offers.cmp(&a.offers));
+        let list: Vec<String> = bs
+            .iter()
+            .take(6)
+            .map(|b| format!("{} ({}×, {} lanaca{})", b.name, b.offers, b.chains, if b.kind == "trgovacka" { ", TM" } else { "" }))
+            .collect();
+        println!("   {n:>5}  {maker:<22} {}", list.join(", "));
+    }
 }
 
 fn print_report(cat: &Catalog, offers: &[Offer]) {

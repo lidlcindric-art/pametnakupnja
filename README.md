@@ -12,12 +12,21 @@ api/      Rust Cloudflare Worker (wasm) ├─► jedan Worker: /api/* = Rust, o
 db/       D1 (SQLite) shema             ─┘
 ingest/   Rust CLI: cijene (api.cijene.dev) + recepti (coolinarika.com) → SQL za D1
 catalog/  namirnice.toml — katalog ~120 namirnica s pravilima prepoznavanja proizvoda
+          brendovi.toml  — rječnik marki i proizvođača (Dukat, 'Z bregov → Vindija, …)
 ```
 
 **Cijene** dolaze iz dnevnih arhiva [cijene.dev](https://cijene.dev) (javno objavljeni cjenici trgovaca prema
 Odluci o objavi cjenika, NN 75/2025) — ~27 lanaca, ~1850 poslovnica. Za svaku namirnicu iz kataloga i svaki lanac
 ingest pronalazi najjeftinije odgovarajuće proizvode (medijan cijene po poslovnicama, uz odbacivanje lokalnih
 rasprodaja i očitih outliera) i računa trošak za ciljnu količinu (broj pakiranja × cijena).
+
+**Marka i proizvođač**: polje marke u cjenicima je neuredno (`DUKAT D.D. ZAGREB`, `VINDIJA-Z'BREGOV`,
+`DUKAT - mliječno`), a šest lanaca marku uopće ne objavljuje. Ingest ga čisti (pravni oblici, interni pogoni,
+dijakritika), pa ga kroz `catalog/brendovi.toml` svodi na kanonsku marku i njezina **proizvođača** — podmarka
+pobjeđuje matičnu marku (`'Z bregov` → Vindija, `Président` → Lactalis). Ako marke nema, traži se u nazivu
+proizvoda; marka koja se pojavljuje u samo jednom lancu označava se kao **trgovačka marka** tog lanca
+(`K-Classic` → Kaufland) i bez upisa u rječnik. Po lancu i namirnici čuva se najjeftinija ponuda **svake marke**
+(do 8), pa se marke mogu usporediti po €/kg kroz sve lance.
 
 **Recepti**: ingest čita sitemap Coolinarike i JSON-LD `Recipe`, poštuje `robots.txt` (Crawl-delay 15 s) i sprema
 **samo naziv, sliku, popis sastojaka i poveznicu** — postupak pripreme ostaje na izvornoj stranici. Svaki redak
@@ -31,8 +40,9 @@ sastojka mapira se na stavku kataloga (najduže podudaranje pravila `recipe`).
 | `GET /api/meta` | lanci, datum cijena, broj recepata |
 | `GET /api/recipes?q=&offset=&item=` | pretraga recepata |
 | `GET /api/recipes/:slug` | recept + sastojci mapirani na katalog |
+| `GET /api/offers?item=1` | sve ponude namirnice + sažetak po marki (najniža €/kg, raspon, broj lanaca) |
 | `GET /api/stores?lat=&lon=&radius=5` | poslovnice u krugu (km), sortirane po udaljenosti |
-| `POST /api/basket` | `{"items":[{"id":1,"qty":2}],"chains":[],"lat":45.81,"lon":15.98,"radius_km":5}` → lanci s poslovnicom u krugu, sortirani po ukupnoj cijeni, + najbliža poslovnica; najbolji par, cherry-pick |
+| `POST /api/basket` | `{"items":[{"id":1,"qty":2}],"chains":[],"brands":[],"makers":[],"lat":45.81,"lon":15.98,"radius_km":5}` → lanci s poslovnicom u krugu, sortirani po ukupnoj cijeni, + najbliža poslovnica; najbolji par, cherry-pick |
 
 ## Lokacija
 

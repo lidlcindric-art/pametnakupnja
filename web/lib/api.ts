@@ -6,8 +6,23 @@ export type RecipeRow = {
   servings?: string | null; total_time?: string | null; n_items: number; category?: string | null;
 };
 export type RecipeLine = { pos: number; line: string; item_id: number | null; is_header: number; item_name: string | null };
+export type Brand = { slug: string; name: string; maker: string; kind: "robna" | "trgovacka" };
+export type BrandSummary = {
+  slug: string | null; name: string; maker: string | null; kind: string | null;
+  offers: number; chains: string[]; min_cost: number; max_cost: number; min_unit_price: number | null;
+};
+export type OfferRow = {
+  chain: string; chain_name?: string | null; product_name: string;
+  brand?: string | null; brand_slug?: string | null; brand_name?: string | null;
+  maker?: string | null; brand_kind?: string | null; ean?: string | null;
+  price: number; cost: number; size?: number | null; unit_price?: number | null;
+  stores: number; min_price?: number | null; max_price?: number | null;
+};
+export type OffersResp = { item: Item; brands: BrandSummary[]; offers: OfferRow[] };
 export type Line = {
-  item_id: number; item_name: string; chain: string; product: string; brand?: string | null; ean?: string | null;
+  item_id: number; item_name: string; chain: string; product: string; brand?: string | null;
+  brand_slug?: string | null; brand_name?: string | null; maker?: string | null; brand_kind?: string | null;
+  ean?: string | null;
   price: number; packs: number; cost: number; size?: number | null; unit_price?: number | null;
   stores: number; min_price?: number | null; max_price?: number | null;
 };
@@ -42,8 +57,12 @@ export const api = {
     fetch(`/api/recipes?q=${encodeURIComponent(q)}&offset=${offset}&limit=24${item ? `&item=${item}` : ""}${cat ? `&cat=${cat}` : ""}`).then(j<RecipeRow[]>),
   recipe: (slug: string) =>
     fetch(`/api/recipes/${encodeURIComponent(slug)}`).then(j<{ recipe: RecipeRow; lines: RecipeLine[] }>),
-  basket: async (items: { id: number; qty: number }[], chains: string[] = [], where: Where = null) => {
-    const body = JSON.stringify({ items, chains, ...(where ?? {}) });
+  offers: (item: number) => fetch(`/api/offers?item=${item}`).then(j<OffersResp>),
+  basket: async (
+    items: { id: number; qty: number }[], chains: string[] = [], where: Where = null,
+    brands: string[] = [], makers: string[] = [],
+  ) => {
+    const body = JSON.stringify({ items, chains, brands, makers, ...(where ?? {}) });
     const key = "pk-last-basket";
     try {
       const r = await fetch("/api/basket", { method: "POST", headers: { "Content-Type": "application/json" }, body }).then(j<BasketResp>);
@@ -67,6 +86,17 @@ export const eur = (x: number) =>
 
 export const fold = (s: string) =>
   s.toLowerCase().replace(/[čć]/g, "c").replace(/š/g, "s").replace(/ž/g, "z").replace(/đ/g, "d");
+
+/** €/kg, €/l ili €/kom — ista mjera za sve marke iste namirnice. */
+export function unitLabel(unit?: string) {
+  return unit === "kom" ? "€/kom" : "€/kg · €/l";
+}
+
+export function sizeOf(size?: number | null, unit?: string) {
+  if (!size) return "";
+  if (unit === "kom") return `${size} kom`;
+  return size >= 1 ? `${+size.toFixed(2)} kg/l` : `${Math.round(size * 1000)} g/ml`;
+}
 
 export function sizeLabel(l: Line, unit?: string) {
   if (!l.size) return "";

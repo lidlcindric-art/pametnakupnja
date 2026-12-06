@@ -1,0 +1,1234 @@
+# Rječnik marki za PametnaKupnja
+#
+# Polje `brand` u javnim cjenicima je neuredno: ista marka dolazi kao "DUKAT",
+# "DUKAT D.D. ZAGREB", "DUKAT - mliječno", "DUKAT UKUPNO BEZ GAUDE", a šest lanaca
+# marku uopće ne objavljuje (pa je treba izvući iz naziva proizvoda).
+#
+# Ingest za svaki proizvod radi ovo:
+#   1. očisti `brand` (mala slova, bez dijakritika, bez d.o.o./d.d., bez internih
+#      pogona tipa "- mliječno", "fermented products", "ukupno bez gaude");
+#   2. u očišćenom tekstu traži `match` iz ovog rječnika — pobjeđuje NAJDUŽE
+#      podudaranje, a kod jednake duljine ono koje je prvo u ovoj datoteci
+#      (zato su podmarke, npr. 'Z bregov, iznad matične marke, npr. Vindija);
+#   3. ako marke nema (ili je `ignore` = distributer/interna oznaka), traži
+#      `match` u nazivu proizvoda — samo za unose s `in_name` (zadano true);
+#   4. ako ni to ne uspije, očišćeni `brand` postaje marka sam za sebe.
+#
+# `maker` = proizvođač (nadređena grupa za filtriranje; zadano = `name`).
+# `kind`  = "robna" (zadano) ili "trgovacka" (vlastita marka lanca).
+# Vlastite marke koje nisu ovdje ingest prepoznaje sam: marka koja se pojavljuje
+# u samo jednom lancu (≥ 8 proizvoda) označava se kao trgovačka marka tog lanca.
+
+# Vrijednosti koje nisu marka: distributeri, uvoznici i interne oznake lanaca.
+# Za njih se marka traži u nazivu proizvoda.
+ignore = '^(#|-+|n/a|no ?brand|nema ?branda|amiga no brand|bez marke|marques? distributeur|marca (?:propia|blanca)|own brand|private label|vlastita proizvodnja|ostalo|razno|rinf|povrce svjeze|gastro.?pripremnica|nird|ira|awt|awtinternational|orbico|alca|filir|krena|fokus|eurocom|eurocompany|brodplast|kb|apollo|offertissima|koopman|ricomax|turistika|tekstilpromet|decoris|kaemingk|fackelmann|atlantic|trenton|vip dugopolje|gracin)$'
+
+# ───────────────────────────── Mliječni proizvodi ─────────────────────────────
+
+[[brand]]
+slug = "z-bregov"
+name = "'Z bregov"
+maker = "Vindija"
+match = 'z ?bregov'
+
+[[brand]]
+slug = "vindi"
+name = "Vindi"
+maker = "Vindija"
+match = 'vindi'
+
+[[brand]]
+slug = "cekin"
+name = "Cekin"
+maker = "Vindija"
+match = 'cekin'
+
+[[brand]]
+slug = "vindon"
+name = "Vindon"
+maker = "Vindija"
+match = 'vindon'
+
+[[brand]]
+slug = "vindija"
+name = "Vindija"
+match = 'vindija'
+
+[[brand]]
+slug = "dukatos"
+name = "Dukatos"
+maker = "Dukat"
+match = 'dukatos'
+
+[[brand]]
+slug = "dukatela"
+name = "Dukatela"
+maker = "Dukat"
+match = 'dukatela'
+
+[[brand]]
+slug = "dukatino"
+name = "Dukatino"
+maker = "Dukat"
+match = 'dukatino'
+
+[[brand]]
+slug = "b-aktiv"
+name = "b.Aktiv"
+maker = "Dukat"
+match = 'b\.? ?aktiv'
+
+[[brand]]
+slug = "dukat"
+name = "Dukat"
+match = 'dukat'
+
+[[brand]]
+slug = "president"
+name = "Président"
+maker = "Lactalis"
+match = 'president'
+
+[[brand]]
+slug = "galbani"
+name = "Galbani"
+maker = "Lactalis"
+match = 'galbani'
+
+[[brand]]
+slug = "meggle"
+name = "Meggle"
+match = 'meggle'
+
+[[brand]]
+slug = "zdenka"
+name = "Zdenka"
+match = 'zdenka'
+
+[[brand]]
+slug = "belje"
+name = "Belje"
+match = 'belje'
+
+[[brand]]
+slug = "moje-jutro"
+name = "Moje jutro"
+maker = "Studenac"
+kind = "trgovacka"
+match = 'moje jutro'
+
+[[brand]]
+slug = "mia-mill"
+name = "Mia Mill"
+maker = "Belje"
+match = 'mia ?mill'
+
+[[brand]]
+slug = "bonafarm"
+name = "Belje"
+maker = "Belje"
+match = 'bonafarm(?: adriatic)?'
+in_name = false
+
+[[brand]]
+slug = "mega-milk"
+name = "Mega Milk"
+maker = "Gmundner Molkerei"
+match = 'mega ?milk'
+
+[[brand]]
+slug = "gmundner"
+name = "Gmundner Molkerei"
+match = 'gmund(?:n)?er(?: molkerei)?'
+
+[[brand]]
+slug = "alfoldi"
+name = "Alföldi"
+match = 'alfoldi(?: tej)?'
+
+[[brand]]
+slug = "milkland"
+name = "Milkland"
+match = 'milkland'
+
+[[brand]]
+slug = "krizevacka-mljekara"
+name = "Križevačka mljekara"
+match = 'krizevacka mljekara'
+
+[[brand]]
+slug = "kolios"
+name = "Kolios"
+match = 'kolios'
+
+[[brand]]
+slug = "milka"
+name = "Milka"
+maker = "Mondelez"
+match = 'milka'
+
+# ──────────────────────────── Podravka i Atlantic ────────────────────────────
+
+[[brand]]
+slug = "vegeta"
+name = "Vegeta"
+maker = "Podravka"
+match = 'vegeta'
+
+[[brand]]
+slug = "dolcela"
+name = "Dolcela"
+maker = "Podravka"
+match = 'dolcela'
+
+[[brand]]
+slug = "lino"
+name = "Lino"
+maker = "Podravka"
+match = 'lino'
+
+[[brand]]
+slug = "fant"
+name = "Fant"
+maker = "Podravka"
+match = 'fant'
+
+[[brand]]
+slug = "talianetta"
+name = "Talianetta"
+maker = "Podravka"
+match = 'talianetta'
+
+[[brand]]
+slug = "eva"
+name = "Eva"
+maker = "Podravka"
+match = 'eva'
+in_name = false
+
+[[brand]]
+slug = "lero"
+name = "Lero"
+maker = "Podravka"
+match = 'lero'
+in_name = false
+
+[[brand]]
+slug = "studena"
+name = "Studena"
+maker = "Podravka"
+match = 'studena'
+in_name = false
+
+[[brand]]
+slug = "podravka"
+name = "Podravka"
+match = 'podravka'
+
+[[brand]]
+slug = "cedevita"
+name = "Cedevita"
+maker = "Atlantic Grupa"
+match = 'cedevita'
+
+[[brand]]
+slug = "argeta"
+name = "Argeta"
+maker = "Atlantic Grupa"
+match = 'argeta'
+
+[[brand]]
+slug = "barcaffe"
+name = "Barcaffè"
+maker = "Atlantic Grupa"
+match = 'barcaffe'
+
+[[brand]]
+slug = "cockta"
+name = "Cockta"
+maker = "Atlantic Grupa"
+match = 'cockta'
+
+[[brand]]
+slug = "donat"
+name = "Donat Mg"
+maker = "Atlantic Grupa"
+match = 'donat'
+
+[[brand]]
+slug = "smoki"
+name = "Smoki"
+maker = "Atlantic Grupa"
+match = 'smoki'
+
+[[brand]]
+slug = "bananica"
+name = "Bananica"
+maker = "Atlantic Grupa"
+match = 'bananica'
+
+# ────────────────────────────── Kraš, Franck, Ledo ──────────────────────────────
+
+[[brand]]
+slug = "dorina"
+name = "Dorina"
+maker = "Kraš"
+match = 'dorina'
+
+[[brand]]
+slug = "domacica"
+name = "Domaćica"
+maker = "Kraš"
+match = 'domacica'
+
+[[brand]]
+slug = "bajadera"
+name = "Bajadera"
+maker = "Kraš"
+match = 'bajadera'
+
+[[brand]]
+slug = "ki-ki"
+name = "Ki-Ki"
+maker = "Kraš"
+match = 'ki ?ki'
+in_name = false
+
+[[brand]]
+slug = "kras"
+name = "Kraš"
+match = 'kras'
+
+[[brand]]
+slug = "franck"
+name = "Franck"
+match = 'franck'
+
+[[brand]]
+slug = "ledo"
+name = "Ledo"
+match = 'ledo'
+
+[[brand]]
+slug = "kandit"
+name = "Kandit"
+match = 'kandit'
+
+[[brand]]
+slug = "nadalina"
+name = "Nadalina"
+match = 'nadalina'
+
+[[brand]]
+slug = "zvijezda"
+name = "Zvijezda"
+match = 'zvijezda'
+
+[[brand]]
+slug = "margo"
+name = "Margo"
+maker = "Zvijezda"
+match = 'margo'
+
+[[brand]]
+slug = "jamnica"
+name = "Jamnica"
+match = 'jamnica'
+
+[[brand]]
+slug = "jana"
+name = "Jana"
+maker = "Jamnica"
+match = 'jana'
+in_name = false
+
+[[brand]]
+slug = "juicy"
+name = "Juicy"
+maker = "Jamnica"
+match = 'juicy'
+
+# ─────────────────────────────── Meso i mesnine ───────────────────────────────
+
+[[brand]]
+slug = "gavrilovic"
+name = "Gavrilović"
+match = 'gavrilovic'
+
+[[brand]]
+slug = "pik"
+name = "PIK"
+maker = "PIK Vrbovec"
+match = 'pik'
+
+[[brand]]
+slug = "pivac"
+name = "Pivac"
+match = 'pivac|braca pivac'
+
+[[brand]]
+slug = "poli"
+name = "Poli"
+maker = "Perutnina Ptuj"
+match = 'poli'
+in_name = false
+
+[[brand]]
+slug = "perutnina-ptuj"
+name = "Perutnina Ptuj"
+match = 'perutnina|pipo'
+
+[[brand]]
+slug = "vajda"
+name = "Vajda"
+match = 'vajda'
+
+[[brand]]
+slug = "mm-mesna-industrija"
+name = "MM mesna industrija"
+match = 'mm mesna indust'
+
+[[brand]]
+slug = "sakic"
+name = "Sakić"
+match = '(?:mesna industrija )?sakic'
+
+# ──────────────────────────── Pekarstvo i mlinarstvo ────────────────────────────
+
+[[brand]]
+slug = "mlinar"
+name = "Mlinar"
+match = 'mlinar'
+
+[[brand]]
+slug = "klara"
+name = "Klara"
+maker = "Zagrebačke pekarne Klara"
+match = 'klara'
+in_name = false
+
+[[brand]]
+slug = "don-don"
+name = "Don Don"
+match = 'don don'
+
+[[brand]]
+slug = "bobis"
+name = "Bobis"
+match = 'bobis'
+
+[[brand]]
+slug = "babic-pekara"
+name = "Babić"
+match = 'babic'
+in_name = false
+
+[[brand]]
+slug = "cakovecki-mlinovi"
+name = "Čakovečki mlinovi"
+match = 'cakovecki mlinovi'
+
+[[brand]]
+slug = "zlato-polje"
+name = "Zlato polje"
+maker = "Čakovečki mlinovi"
+match = 'zlato polje'
+
+[[brand]]
+slug = "zito"
+name = "Žito"
+match = 'zito'
+
+[[brand]]
+slug = "zitoproizvod"
+name = "Žitoproizvod"
+match = 'zitoproizvod'
+
+[[brand]]
+slug = "ppk"
+name = "PPK"
+match = 'ppk'
+
+# ───────────────────────── Strane prehrambene marke ─────────────────────────
+
+[[brand]]
+slug = "barilla"
+name = "Barilla"
+match = 'barilla'
+
+[[brand]]
+slug = "divella"
+name = "Divella"
+match = 'divella'
+
+[[brand]]
+slug = "de-cecco"
+name = "De Cecco"
+match = 'de ?cecco'
+
+[[brand]]
+slug = "rummo"
+name = "Rummo"
+match = 'rummo'
+
+[[brand]]
+slug = "pasta-zara"
+name = "Pasta Zara"
+match = 'pasta zara'
+
+[[brand]]
+slug = "granoro"
+name = "Granoro"
+match = 'granoro'
+
+[[brand]]
+slug = "riso-scotti"
+name = "Riso Scotti"
+match = '(?:riso )?scotti'
+
+[[brand]]
+slug = "mutti"
+name = "Mutti"
+match = 'mutti'
+
+[[brand]]
+slug = "heinz"
+name = "Heinz"
+match = 'heinz'
+
+[[brand]]
+slug = "hellmanns"
+name = "Hellmann's"
+match = "hellmann'?s?"
+
+[[brand]]
+slug = "ponti"
+name = "Ponti"
+match = 'ponti'
+
+[[brand]]
+slug = "bonne-maman"
+name = "Bonne Maman"
+match = 'bonne maman'
+
+[[brand]]
+slug = "schar"
+name = "Schär"
+match = 'schar'
+
+[[brand]]
+slug = "hipp"
+name = "HiPP"
+match = 'hipp'
+
+[[brand]]
+slug = "bonduelle"
+name = "Bonduelle"
+match = 'bonduelle'
+
+[[brand]]
+slug = "rio-mare"
+name = "Rio Mare"
+match = 'rio mare'
+
+[[brand]]
+slug = "dr-oetker"
+name = "Dr. Oetker"
+match = 'dr\.? ?oetker'
+
+[[brand]]
+slug = "kotanyi"
+name = "Kotányi"
+match = 'kotanyi'
+
+[[brand]]
+slug = "maggi"
+name = "Maggi"
+maker = "Nestlé"
+match = 'maggi'
+
+[[brand]]
+slug = "thomy"
+name = "Thomy"
+maker = "Nestlé"
+match = 'thomy'
+
+[[brand]]
+slug = "nesquik"
+name = "Nesquik"
+maker = "Nestlé"
+match = 'nesquik'
+
+[[brand]]
+slug = "nescafe"
+name = "Nescafé"
+maker = "Nestlé"
+match = 'nescafe'
+
+[[brand]]
+slug = "nan"
+name = "NAN"
+maker = "Nestlé"
+match = 'nan'
+in_name = false
+
+[[brand]]
+slug = "nestle"
+name = "Nestlé"
+match = 'nestle'
+
+[[brand]]
+slug = "ferrero"
+name = "Ferrero"
+match = 'ferrero|nutella|kinder'
+
+[[brand]]
+slug = "oreo"
+name = "Oreo"
+maker = "Mondelez"
+match = 'oreo'
+
+[[brand]]
+slug = "belvita"
+name = "BelVita"
+maker = "Mondelez"
+match = 'belvita'
+
+[[brand]]
+slug = "haribo"
+name = "Haribo"
+match = 'haribo'
+
+[[brand]]
+slug = "rauch"
+name = "Rauch"
+match = 'rauch'
+
+[[brand]]
+slug = "pago"
+name = "Pago"
+match = 'pago'
+
+[[brand]]
+slug = "fructal"
+name = "Fructal"
+match = 'fructal'
+
+[[brand]]
+slug = "coca-cola"
+name = "Coca-Cola"
+match = 'coca.?cola'
+
+[[brand]]
+slug = "fanta"
+name = "Fanta"
+maker = "Coca-Cola"
+match = 'fanta'
+
+[[brand]]
+slug = "sprite"
+name = "Sprite"
+maker = "Coca-Cola"
+match = 'sprite'
+
+[[brand]]
+slug = "cappy"
+name = "Cappy"
+maker = "Coca-Cola"
+match = 'cappy'
+
+[[brand]]
+slug = "chipita"
+name = "7Days"
+maker = "Chipita"
+match = 'chipita|7 ?days'
+
+# ──────────────────────── Hrvatski proizvođači (ostalo) ────────────────────────
+
+[[brand]]
+slug = "safram"
+name = "Safram"
+match = 'safram'
+
+[[brand]]
+slug = "salvia"
+name = "Salvia"
+match = 'salvia'
+
+[[brand]]
+slug = "encian"
+name = "Encian"
+match = 'encian'
+
+[[brand]]
+slug = "vitaminka"
+name = "Vitaminka"
+match = 'vitaminka'
+
+[[brand]]
+slug = "dupin"
+name = "Dupin"
+match = 'dupin'
+
+[[brand]]
+slug = "giana"
+name = "Giana"
+match = 'giana'
+
+[[brand]]
+slug = "marodi"
+name = "Marodi"
+match = 'marodi'
+
+[[brand]]
+slug = "pisinium"
+name = "Pisinium"
+match = 'pisinium'
+
+[[brand]]
+slug = "nikas"
+name = "Nikaš"
+match = 'nikas'
+
+[[brand]]
+slug = "kudelic"
+name = "Kudelić"
+match = 'kudelic'
+
+[[brand]]
+slug = "zigante"
+name = "Zigante"
+match = 'zigante'
+
+[[brand]]
+slug = "histris"
+name = "Histris"
+match = 'histris'
+
+[[brand]]
+slug = "doora"
+name = "Doora"
+match = 'doora'
+
+[[brand]]
+slug = "frutek"
+name = "Frutek"
+match = 'frutek'
+
+[[brand]]
+slug = "bakina-tajna"
+name = "Bakina tajna"
+match = 'bakina tajna'
+
+[[brand]]
+slug = "dida-boza"
+name = "Dida Boža"
+match = 'dida boza'
+
+[[brand]]
+slug = "apimel"
+name = "Apimel"
+match = 'apimel'
+
+[[brand]]
+slug = "apidal"
+name = "Apidal"
+match = 'apidal'
+
+[[brand]]
+slug = "medven"
+name = "Medven"
+match = 'medven'
+
+[[brand]]
+slug = "solana-pag"
+name = "Solana Pag"
+match = 'solana pag|pag 91'
+
+[[brand]]
+slug = "solana-nin"
+name = "Solana Nin"
+match = 'solana nin'
+
+[[brand]]
+slug = "badel-1862"
+name = "Badel 1862"
+match = 'badel'
+
+[[brand]]
+slug = "maraska"
+name = "Maraska"
+match = 'maraska'
+
+[[brand]]
+slug = "kutjevo"
+name = "Kutjevo"
+match = 'kutjevo'
+
+[[brand]]
+slug = "ilocki-podrumi"
+name = "Iločki podrumi"
+match = 'ilocki podrumi'
+
+[[brand]]
+slug = "dakovacka-vina"
+name = "Đakovačka vina"
+match = 'dakovacka vina'
+
+[[brand]]
+slug = "feravino"
+name = "Feravino"
+match = 'feravino'
+
+[[brand]]
+slug = "erdut"
+name = "Erdut"
+match = 'erdut'
+
+[[brand]]
+slug = "krauthaker"
+name = "Krauthaker"
+match = 'krauthaker'
+
+[[brand]]
+slug = "blato-1902"
+name = "Blato 1902"
+match = 'blato( 1902)?'
+
+[[brand]]
+slug = "orahovica"
+name = "Orahovica"
+match = 'orahovica'
+
+[[brand]]
+slug = "madirazza"
+name = "Madirazza"
+match = 'madirazza'
+
+[[brand]]
+slug = "laguna"
+name = "Laguna"
+match = 'laguna'
+
+[[brand]]
+slug = "zorela"
+name = "Zorela"
+match = 'zorela'
+
+[[brand]]
+slug = "fibis"
+name = "Fibis"
+match = 'fibis'
+
+[[brand]]
+slug = "kisko"
+name = "Kisko"
+match = 'kisko'
+
+[[brand]]
+slug = "pohit"
+name = "Pohit"
+match = 'pohit'
+
+[[brand]]
+slug = "top-kan"
+name = "Top Kan"
+match = 'top kan'
+
+[[brand]]
+slug = "dergez"
+name = "Dergež"
+match = 'dergez'
+
+[[brand]]
+slug = "marjan"
+name = "Marjan"
+match = 'marjan'
+in_name = false
+
+# ───────────────────────────── Trgovačke marke ─────────────────────────────
+
+[[brand]]
+slug = "k-classic"
+name = "K-Classic"
+maker = "Kaufland"
+kind = "trgovacka"
+match = 'k.?classic'
+
+[[brand]]
+slug = "k-favourites"
+name = "K-Favourites"
+maker = "Kaufland"
+kind = "trgovacka"
+match = 'k.?favourites'
+
+[[brand]]
+slug = "k-bio"
+name = "K-Bio"
+maker = "Kaufland"
+kind = "trgovacka"
+match = 'k.?bio'
+
+[[brand]]
+slug = "k-gold"
+name = "K-Gold"
+maker = "Kaufland"
+kind = "trgovacka"
+match = 'k.?gold'
+
+[[brand]]
+slug = "s-budget"
+name = "S-Budget"
+maker = "Spar"
+kind = "trgovacka"
+match = 's.?budget'
+
+[[brand]]
+slug = "spar-natur-pur"
+name = "Spar Natur*pur"
+maker = "Spar"
+kind = "trgovacka"
+match = 'natur ?\*? ?pur'
+
+[[brand]]
+slug = "spar-premium"
+name = "Spar Premium"
+maker = "Spar"
+kind = "trgovacka"
+match = 'spar premium'
+
+[[brand]]
+slug = "spar-enjoy"
+name = "Spar Enjoy"
+maker = "Spar"
+kind = "trgovacka"
+match = 'spar enjoy'
+
+[[brand]]
+slug = "despar"
+name = "Despar"
+maker = "Spar"
+kind = "trgovacka"
+match = 'despar'
+in_name = false
+
+[[brand]]
+slug = "spar"
+name = "Spar"
+maker = "Spar"
+kind = "trgovacka"
+match = '(?:pekara )?spar'
+in_name = false
+
+[[brand]]
+slug = "k-plus"
+name = "K Plus"
+maker = "Konzum"
+kind = "trgovacka"
+match = 'k plus'
+
+[[brand]]
+slug = "konzum"
+name = "Konzum"
+maker = "Konzum"
+kind = "trgovacka"
+match = 'konzum'
+in_name = false
+
+[[brand]]
+slug = "pilos"
+name = "Pilos"
+maker = "Lidl"
+kind = "trgovacka"
+match = 'pilos'
+
+[[brand]]
+slug = "milbona"
+name = "Milbona"
+maker = "Lidl"
+kind = "trgovacka"
+match = 'milbona'
+
+[[brand]]
+slug = "combino"
+name = "Combino"
+maker = "Lidl"
+kind = "trgovacka"
+match = 'combino'
+
+[[brand]]
+slug = "italiamo"
+name = "Italiamo"
+maker = "Lidl"
+kind = "trgovacka"
+match = 'italiamo'
+
+[[brand]]
+slug = "dulano"
+name = "Dulano"
+maker = "Lidl"
+kind = "trgovacka"
+match = 'dulano'
+
+[[brand]]
+slug = "chef-select"
+name = "Chef Select"
+maker = "Lidl"
+kind = "trgovacka"
+match = 'chef select'
+
+[[brand]]
+slug = "solevita"
+name = "Solevita"
+maker = "Lidl"
+kind = "trgovacka"
+match = 'solevita'
+
+[[brand]]
+slug = "freeway"
+name = "Freeway"
+maker = "Lidl"
+kind = "trgovacka"
+match = 'freeway'
+
+[[brand]]
+slug = "kania"
+name = "Kania"
+maker = "Lidl"
+kind = "trgovacka"
+match = 'kania'
+
+[[brand]]
+slug = "baresa"
+name = "Baresa"
+maker = "Lidl"
+kind = "trgovacka"
+match = 'baresa'
+
+[[brand]]
+slug = "vitakrone"
+name = "Vitakrone"
+maker = "Lidl"
+kind = "trgovacka"
+match = 'vitakrone'
+
+[[brand]]
+slug = "alesto"
+name = "Alesto"
+maker = "Lidl"
+kind = "trgovacka"
+match = 'alesto'
+
+[[brand]]
+slug = "sondey"
+name = "Sondey"
+maker = "Lidl"
+kind = "trgovacka"
+match = 'sondey'
+
+[[brand]]
+slug = "bellarom"
+name = "Bellarom"
+maker = "Lidl"
+kind = "trgovacka"
+match = 'bellarom'
+
+[[brand]]
+slug = "deluxe"
+name = "Deluxe"
+maker = "Lidl"
+kind = "trgovacka"
+match = 'deluxe'
+
+[[brand]]
+slug = "okusi-zavicaja"
+name = "Okusi zavičaja"
+maker = "Lidl"
+kind = "trgovacka"
+match = 'okusi zavicaja'
+
+[[brand]]
+slug = "nasa-mesnica"
+name = "Naša mesnica"
+maker = "Lidl"
+kind = "trgovacka"
+match = 'nasa mesnica'
+
+[[brand]]
+slug = "tre-mulini"
+name = "Tre Mulini"
+maker = "Eurospin"
+kind = "trgovacka"
+match = 'tre mulini'
+
+[[brand]]
+slug = "eurospin-land"
+name = "Land"
+maker = "Eurospin"
+kind = "trgovacka"
+match = 'land'
+in_name = false
+
+[[brand]]
+slug = "dolciando"
+name = "Dolciando"
+maker = "Eurospin"
+kind = "trgovacka"
+match = 'dolciando'
+
+[[brand]]
+slug = "delizie-dal-sole"
+name = "Delizie dal Sole"
+maker = "Eurospin"
+kind = "trgovacka"
+match = 'delizie dal sole'
+
+[[brand]]
+slug = "dmbio"
+name = "dmBio"
+maker = "dm"
+kind = "trgovacka"
+match = 'dmbio|dm bio'
+
+[[brand]]
+slug = "aro"
+name = "ARO"
+maker = "Metro"
+kind = "trgovacka"
+match = 'aro'
+in_name = false
+
+[[brand]]
+slug = "metro-chef"
+name = "Metro Chef"
+maker = "Metro"
+kind = "trgovacka"
+match = 'metro chef'
+
+[[brand]]
+slug = "horeca-select"
+name = "Horeca Select"
+maker = "Metro"
+kind = "trgovacka"
+match = 'horeca select'
+
+[[brand]]
+slug = "fine-life"
+name = "Fine Life"
+maker = "Metro"
+kind = "trgovacka"
+match = 'fine life'
+
+[[brand]]
+slug = "rioba"
+name = "Rioba"
+maker = "Metro"
+kind = "trgovacka"
+match = 'rioba'
+
+[[brand]]
+slug = "oho"
+name = "Oho!"
+maker = "Plodine"
+kind = "trgovacka"
+match = 'oho!?'
+
+[[brand]]
+slug = "miris-tradicije"
+name = "Miris tradicije"
+maker = "Plodine"
+kind = "trgovacka"
+match = 'miris tradicije'
+
+[[brand]]
+slug = "plodine"
+name = "Plodine"
+maker = "Plodine"
+kind = "trgovacka"
+match = 'plodine( gastro)?'
+in_name = false
+
+[[brand]]
+slug = "tommy-t"
+name = "T!"
+maker = "Tommy"
+kind = "trgovacka"
+match = 't!'
+
+[[brand]]
+slug = "petason"
+name = "Petason"
+maker = "Tommy"
+kind = "trgovacka"
+match = 'petason'
+
+[[brand]]
+slug = "tommy-coop"
+name = "Coop"
+maker = "Tommy"
+kind = "trgovacka"
+match = 'coop'
+in_name = false
+
+[[brand]]
+slug = "tommy"
+name = "Tommy"
+maker = "Tommy"
+kind = "trgovacka"
+match = 'tommy'
+in_name = false
+
+[[brand]]
+slug = "ntl"
+name = "NTL"
+maker = "NTL"
+kind = "trgovacka"
+match = 'ntl|narodni trgovacki lanac'
+in_name = false
+
+[[brand]]
+slug = "tojeto"
+name = "To je to"
+maker = "NTL"
+kind = "trgovacka"
+match = 'tojeto|to je to'
+
+[[brand]]
+slug = "studenac"
+name = "Studenac"
+maker = "Studenac"
+kind = "trgovacka"
+match = 'studenac'
+in_name = false
+
+[[brand]]
+slug = "ribola"
+name = "Ribola"
+maker = "Ribola"
+kind = "trgovacka"
+match = 'ribola'
+in_name = false
+
+[[brand]]
+slug = "boso"
+name = "Boso"
+maker = "Boso"
+kind = "trgovacka"
+match = 'boso( voce)?'
+in_name = false
+
+[[brand]]
+slug = "kaufland"
+name = "Kaufland"
+maker = "Kaufland"
+kind = "trgovacka"
+match = 'kaufland'
+in_name = false
+
+[[brand]]
+slug = "lidl"
+name = "Lidl"
+maker = "Lidl"
+kind = "trgovacka"
+match = 'lidl'
+in_name = false

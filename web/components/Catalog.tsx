@@ -6,8 +6,11 @@ import Qty from "@/components/Qty";
 import { catEmoji } from "@/lib/ui";
 
 export default function Catalog({
-  items, basket, add, setQty,
-}: { items: Item[]; basket: Basket; add: (id: number) => void; setQty: (id: number, q: number) => void }) {
+  items, basket, add, setQty, compare,
+}: {
+  items: Item[]; basket: Basket; add: (id: number) => void; setQty: (id: number, q: number) => void;
+  compare: (i: Item) => void;
+}) {
   const [q, setQ] = useState("");
   const [cat, setCat] = useState<string>("");
   const cats = useMemo(() => [...new Set(items.map((i) => i.category))], [items]);
@@ -59,6 +62,10 @@ export default function Catalog({
                   onKeyDown={(e) => e.key === "Enter" && !n && add(i.id)}
                 >
                   <span className="name">{i.name}</span>
+                  <button
+                    className="cmp-btn" title={`Usporedi marke — ${i.name}`} aria-label={`Usporedi marke za ${i.name}`}
+                    onClick={(e) => { e.stopPropagation(); compare(i); }}
+                  >⚖</button>
                   {n ? <Qty n={n} set={(x) => setQty(i.id, x)} /> : <span className="add" aria-label={"Dodaj " + i.name}>+</span>}
                 </div>
               );

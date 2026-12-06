@@ -2,6 +2,7 @@
 //!
 //!   GET  /api/meta                  lanci, datum cijena, broj recepata
 //!   GET  /api/items                 katalog namirnica
+//!   GET  /api/offers?item=1         sve ponude stavke po markama (usporedba)
 //!   GET  /api/recipes?q=&limit=&offset=
 //!   GET  /api/recipes/:slug         recept + sastojci mapirani na katalog
 //!   POST /api/basket                {"items":[{"id":1,"qty":1}], "chains":["lidl",...]?}
@@ -61,6 +62,27 @@ struct LineRow {
     item_id: Option<i64>,
     is_header: i64,
     item_name: Option<String>,
+}
+
+/// Jedna ponuda u usporedbi marki (/api/offers)
+#[derive(Serialize, Deserialize)]
+struct CompareRow {
+    chain: String,
+    chain_name: Option<String>,
+    product_name: String,
+    brand: Option<String>,
+    brand_slug: Option<String>,
+    brand_name: Option<String>,
+    maker: Option<String>,
+    brand_kind: Option<String>,
+    ean: Option<String>,
+    price: f64,
+    cost: f64,
+    size: Option<f64>,
+    unit_price: Option<f64>,
+    stores: i64,
+    min_price: Option<f64>,
+    max_price: Option<f64>,
 }
 
 #[derive(Deserialize)]
@@ -155,6 +177,7 @@ async fn fetch(req: Request, env: Env, _ctx: Context) -> Result<Response> {
     Router::new()
         .get_async("/api/meta", |_, ctx| async move { meta(&ctx.env).await })
         .get_async("/api/items", |_, ctx| async move { items(&ctx.env).await })
+        .get_async("/api/offers", |req, ctx| async move { offers(&req, &ctx.env).await })
         .get_async("/api/recipes", |req, ctx| async move { recipes(&req, &ctx.env).await })
         .get_async("/api/recipes/:slug", |_, ctx| async move {
             let slug = ctx.param("slug").cloned().unwrap_or_default();
@@ -221,6 +244,82 @@ async fn items(env: &Env) -> Result<Response> {
     let db = env.d1("DB")?;
     let items: Vec<Item> = db.prepare("SELECT * FROM items ORDER BY id").all().await?.results()?;
     json(&items, 300)
+}
+
+/// Sve zadržane ponude jedne namirnice, grupirane po marki i proizvođaču.
+/// Poredak: cijena po jedinici (€/kg, €/l) pa cijena pakiranja.
+async fn offers(req: &Request, env: &Env) -> Result<Response> {
+    let url = req.url()?;
+    let p: std::collections::HashMap<String, String> = url.query_pairs().into_owned().collect();
+    let Some(item) = p.get("item").and_then(|v| v.parse::<i64>().ok()) else {
+        return err("item je obavezan", 400);
+    };
+    let db = env.d1("DB")?;
+    let it: Option<Item> = db
+        .prepare("SELECT * FROM items WHERE id = ?")
+        .bind(&[(item as f64).into()])?
+        .first(None)
+        .await?;
+    let Some(it) = it else { return err("namirnica nije pronađena", 404) };
+    let rows: Vec<CompareRow> = db
+        .prepare(
+            "SELECT o.chain, c.name AS chain_name, o.product_name, o.brand, o.brand_slug,
+                    b.name AS brand_name, b.maker, b.kind AS brand_kind, o.ean, o.price, o.cost,
+                    o.size, o.unit_price, o.stores, o.min_price, o.max_price
+             FROM offers o
+             LEFT JOIN brands b ON b.slug = o.brand_slug
+             LEFT JOIN chains c ON c.code = o.chain
+             WHERE o.item_id = ?
+             ORDER BY o.unit_price IS NULL, o.unit_price, o.cost",
+        )
+        .bind(&[(item as f64).into()])?
+        .all()
+        .await?
+        .results()?;
+    // sažetak po marki: najjeftinija ponuda, raspon i u koliko je lanaca
+    let mut brands: std::collections::BTreeMap<String, serde_json::Value> = Default::default();
+    for r in &rows {
+        let slug = r.brand_slug.clone().unwrap_or_else(|| "~".into());
+        let e = brands.entry(slug.clone()).or_insert_with(|| {
+            serde_json::json!({
+                "slug": if slug == "~" { serde_json::Value::Null } else { slug.clone().into() },
+                "name": r.brand_name.clone().unwrap_or_else(|| "Bez marke".into()),
+                "maker": r.maker.clone(),
+                "kind": r.brand_kind.clone(),
+                "offers": 0,
+                "chains": Vec::<String>::new(),
+                "min_cost": f64::MAX,
+                "max_cost": 0.0,
+                "min_unit_price": serde_json::Value::Null,
+            })
+        });
+        e["offers"] = (e["offers"].as_i64().unwrap_or(0) + 1).into();
+        let ch = e["chains"].as_array_mut().unwrap();
+        if !ch.iter().any(|v| v.as_str() == Some(&r.chain)) {
+            ch.push(r.chain.clone().into());
+        }
+        if r.cost < e["min_cost"].as_f64().unwrap_or(f64::MAX) {
+            e["min_cost"] = r.cost.into();
+        }
+        if r.cost > e["max_cost"].as_f64().unwrap_or(0.0) {
+            e["max_cost"] = r.cost.into();
+        }
+        if let Some(u) = r.unit_price {
+            let cur = e["min_unit_price"].as_f64();
+            if cur.is_none_or(|c| u < c) {
+                e["min_unit_price"] = u.into();
+            }
+        }
+    }
+    let mut brands: Vec<serde_json::Value> = brands.into_values().collect();
+    brands.sort_by(|a, b| {
+        a["min_cost"]
+            .as_f64()
+            .unwrap_or(f64::MAX)
+            .partial_cmp(&b["min_cost"].as_f64().unwrap_or(f64::MAX))
+            .unwrap()
+    });
+    json(&serde_json::json!({ "item": it, "brands": brands, "offers": rows }), 300)
 }
 
 async fn recipes(req: &Request, env: &Env) -> Result<Response> {

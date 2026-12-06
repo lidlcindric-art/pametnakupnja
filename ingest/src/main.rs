@@ -1,3 +1,4 @@
+mod brand;
 mod catalog;
 mod category;
 mod norm;
@@ -23,6 +24,9 @@ enum Cmd {
     Prices {
         #[arg(long, default_value = "data/cache")]
         cache: String,
+        /// Rječnik marki i proizvođača
+        #[arg(long, default_value = "catalog/brendovi.toml")]
+        brands: String,
         #[arg(long, default_value = "data/prices.sql")]
         out: String,
         /// Ispiši izvještaj podudaranja po stavkama kataloga
@@ -62,7 +66,7 @@ enum Cmd {
 fn main() -> Result<()> {
     let cli = Cli::parse();
     match cli.cmd {
-        Cmd::Prices { cache, out, report } => prices::run(&cli.catalog, &cache, &out, report),
+        Cmd::Prices { cache, brands, out, report } => prices::run(&cli.catalog, &brands, &cache, &out, report),
         Cmd::RecipesScrape { cache, max_new, delay, months } => recipes::scrape(&cache, max_new, delay, months),
         Cmd::RecipesSql { cache, out } => recipes::to_sql(&cli.catalog, &cache, &out),
         Cmd::Unmatched { cache, top } => recipes::unmatched(&cli.catalog, &cache, top),
