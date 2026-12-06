@@ -1,18 +1,21 @@
 "use client";
 import { useEffect, useState } from "react";
 import { api, eur, sizeLabel, type BasketResp, type ChainTotal, type Combo, type Item, type Line, type Meta } from "@/lib/api";
-import type { Basket } from "@/app/page";
+import type { Basket, Locks, Skips } from "@/app/page";
 import LocationBar from "@/components/LocationBar";
 import Qty from "@/components/Qty";
 import { directionsUrl, type LocState } from "@/lib/location";
 import { catEmoji, encodeBasket } from "@/lib/ui";
 
-/** Slika proizvoda (Open Food Facts preko /api/img) — učitava se tek kad je vidljiva, ne sprema se u bazu. */
-function ProductImg({ ean, fallback }: { ean?: string | null; fallback: string }) {
-  const [bad, setBad] = useState(!ean);
+/** Slika proizvoda: naša sličica iz /p/ (scripts/slike.py), pa Open Food Facts po EAN-u, pa emoji. */
+function ProductImg({ img, ean, fallback }: { img?: string | null; ean?: string | null; fallback: string }) {
+  const [korak, setKorak] = useState(img ? 0 : ean ? 1 : 2);
+  const src = korak === 0 ? `/p/${img}` : korak === 1 ? `/api/img/${ean}?v=2` : null;
   return (
     <span className="pimg" aria-hidden>
-      {bad ? fallback : <img src={`/api/img/${ean}?v=2`} alt="" loading="lazy" decoding="async" onError={() => setBad(true)} />}
+      {src
+        ? <img src={src} alt="" loading="lazy" decoding="async" onError={() => setKorak((k) => (k === 0 && ean ? 1 : 2))} />
+        : fallback}
     </span>
   );
 }
@@ -27,7 +30,7 @@ function Lines({ lines, byId, showChain, names, compare }: {
         const size = sizeLabel(l, byId.get(l.item_id)?.unit);
         return (
           <li key={l.item_id + l.chain}>
-            <ProductImg ean={l.ean} fallback={catEmoji(byId.get(l.item_id)?.category ?? "")} />
+            <ProductImg img={l.img} ean={l.ean} fallback={catEmoji(byId.get(l.item_id)?.category ?? "")} />
             <div className="grow">
               <b>{l.item_name}</b>
               <div className="muted small">
@@ -91,11 +94,16 @@ function km(c: ChainTotal) {
 
 export default function Results({
   basket, byId, meta, names, chains, setChains, setQty, L, clear, goCatalog, goRecipes, say, compare,
+  locks, unlock, skips, unskip,
 }: {
   L: LocState; basket: Basket; byId: Map<number, Item>; meta: Meta | null; names: Map<string, string>;
   chains: string[]; setChains: (c: string[]) => void; setQty: (id: number, q: number) => void;
   clear: () => void; goCatalog: () => void; goRecipes: () => void; say: (m: string) => void;
   compare: (i: Item) => void;
+  /** marke zaključane u izlogu (item_id -> brands.slug[]) */
+  locks: Locks; unlock: (id: number, slug: string) => void;
+  /** marke koje korisnik ne želi kupovati */
+  skips: Skips; unskip: (id: number, slug: string) => void;
 }) {
   const [res, setRes] = useState<(BasketResp & { offline?: boolean }) | null>(null);
   const [err, setErr] = useState<string | null>(null);
@@ -105,7 +113,7 @@ export default function Results({
   const count = Object.keys(basket).length;
 
   useEffect(() => {
-    const items = Object.entries(basket).map(([id, qty]) => ({ id: +id, qty }));
+    const items = Object.entries(basket).map(([id, qty]) => ({ id: +id, qty, brands: locks[+id] ?? [], skip: skips[+id] ?? [] }));
     if (!items.length) { setRes(null); return; }
     if (L.enabled && !L.loc) { setLoading(true); return; } // čekamo prvu poziciju
     setLoading(true); setErr(null);
@@ -117,7 +125,7 @@ export default function Results({
         .finally(() => setLoading(false));
     }, 250); // debounce dok se mijenjaju količine
     return () => clearTimeout(t);
-  }, [basket, chains, L.enabled, L.loc, L.radius]);
+  }, [basket, locks, skips, chains, L.enabled, L.loc, L.radius]);
 
   const toggleChain = (code: string) => {
     const all = (meta?.chains ?? []).map((c) => c.code);
@@ -175,7 +183,19 @@ export default function Results({
                 return (
                   <li key={id}>
                     <span className="em">{catEmoji(it?.category)}</span>
-                    <span className="grow">{it?.name ?? id}</span>
+                    <span className="grow">
+                      {it?.name ?? id}
+                      {(skips[+id] ?? []).map((s) => (
+                        <button key={s} className="lockchip no" onClick={() => unskip(+id, s)} title="Vrati ovu marku u izbor">
+                          ⊘ {s.replace(/-/g, " ")} ✕
+                        </button>
+                      ))}
+                      {(locks[+id] ?? []).map((s) => (
+                        <button key={s} className="lockchip" onClick={() => unlock(+id, s)} title="Otpusti marku — traži najjeftinije bilo koje marke">
+                          🔒 {s.replace(/-/g, " ")} ✕
+                        </button>
+                      ))}
+                    </span>
                     <Qty n={q} set={(n) => setQty(+id, n)} size="sm" />
                   </li>
                 );

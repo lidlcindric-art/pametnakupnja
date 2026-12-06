@@ -76,6 +76,8 @@ struct CompareRow {
     maker: Option<String>,
     brand_kind: Option<String>,
     ean: Option<String>,
+    /// sličica u /p/<img>
+    img: Option<String>,
     price: f64,
     cost: f64,
     size: Option<f64>,
@@ -133,7 +135,7 @@ async fn product_image(ean: &str) -> Result<Response> {
         return Ok(r);
     }
     let mut h = Headers::new();
-    h.set("User-Agent", "PametnaKupnja/0.1 (https://github.com/lidlcindric-art/pametnakupnja)")?;
+    h.set("User-Agent", "PametnaKupnja/0.1 (kontakt: lidlcindric@gmail.com)")?;
     let mut init = RequestInit::new();
     init.with_headers(h);
     let url = format!("https://world.openfoodfacts.org/api/v2/product/{ean}?fields=image_front_small_url");
@@ -264,7 +266,7 @@ async fn offers(req: &Request, env: &Env) -> Result<Response> {
     let rows: Vec<CompareRow> = db
         .prepare(
             "SELECT o.chain, c.name AS chain_name, o.product_name, o.brand, o.brand_slug,
-                    b.name AS brand_name, b.maker, b.kind AS brand_kind, o.ean, o.price, o.cost,
+                    b.name AS brand_name, b.maker, b.kind AS brand_kind, o.ean, o.img, o.price, o.cost,
                     o.size, o.unit_price, o.stores, o.min_price, o.max_price
              FROM offers o
              LEFT JOIN brands b ON b.slug = o.brand_slug

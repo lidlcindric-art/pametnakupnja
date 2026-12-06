@@ -14,7 +14,7 @@ export type BrandSummary = {
 export type OfferRow = {
   chain: string; chain_name?: string | null; product_name: string;
   brand?: string | null; brand_slug?: string | null; brand_name?: string | null;
-  maker?: string | null; brand_kind?: string | null; ean?: string | null;
+  maker?: string | null; brand_kind?: string | null; ean?: string | null; img?: string | null;
   price: number; cost: number; size?: number | null; unit_price?: number | null;
   stores: number; min_price?: number | null; max_price?: number | null;
 };
@@ -22,7 +22,7 @@ export type OffersResp = { item: Item; brands: BrandSummary[]; offers: OfferRow[
 export type Line = {
   item_id: number; item_name: string; chain: string; product: string; brand?: string | null;
   brand_slug?: string | null; brand_name?: string | null; maker?: string | null; brand_kind?: string | null;
-  ean?: string | null;
+  ean?: string | null; img?: string | null;
   price: number; packs: number; cost: number; size?: number | null; unit_price?: number | null;
   stores: number; min_price?: number | null; max_price?: number | null;
 };
@@ -59,7 +59,8 @@ export const api = {
     fetch(`/api/recipes/${encodeURIComponent(slug)}`).then(j<{ recipe: RecipeRow; lines: RecipeLine[] }>),
   offers: (item: number) => fetch(`/api/offers?item=${item}`).then(j<OffersResp>),
   basket: async (
-    items: { id: number; qty: number }[], chains: string[] = [], where: Where = null,
+    /** `brands` po stavci = marka zaključana iz izloga (traži se najjeftinija TA marka u svakom lancu) */
+    items: { id: number; qty: number; brands?: string[]; skip?: string[] }[], chains: string[] = [], where: Where = null,
     brands: string[] = [], makers: string[] = [],
   ) => {
     const body = JSON.stringify({ items, chains, brands, makers, ...(where ?? {}) });

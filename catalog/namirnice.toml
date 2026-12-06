@@ -18,7 +18,7 @@
 # Globalni filtri (primjenjuju se na sve stavke):
 #   global_exclude   – regex na nazivu proizvoda: nikad nije namirnica
 #   category_exclude – regex na kategoriji proizvoda iz lanca (npr. KOZMETIKA)
-global_exclude = 'noodles|\bokus\b|\bpripr|\bproof\b|\bploc\.|cafemio|morske skoljke|\brolice\b|kitekat|wise cat|pedigre|sheba|gourmet|perfect fit|purina|\bcat\b|\bdog\b|\bpas\b|\bpsi\b|macka|macke|friskies|whiskas|felix|pedigree|\bpet\.|\bl\.pet|buddy|harmon|navlak|\bzlica|\bcetk|\bigr\.|zica za|deterg|\bhrana\b|vilmorin|\bsjeme\b|\bsjemen|naljepnic|\btorb|\bvrec(a|e|ica|ice)?\b|\bvrec\.|cjedil|posipac|rezac|\bnoz\b|pladanj|biljeznic|svrdl|tanjur|podmetac|loncanic|salvet|ukrasn|lampic|etiket|sampon|\bkupk|svijec|igrack|boca za|staklenk|poklopac|pritiskiv|gnjecil|cetkic|\bzub|rukav|posud|hrana za|za (pse|macke|pasa)\b|\bmacj|\bpasj|\bk-9\b|kalup|\bsprej|osvjezivac|deterdzent|omeksiv|\bset za\b|cracker|vezice|\bpick\b|ratluk|\bbom\.|bombon|magnet|cestitk|figur|dekoracij|folij|\bcips|chips|smoothie|limunad|gaz\. pice|\bsodo\b|bitter lemon|mocktail|spritz|siljil|olovk|\bol\.|\bsg\b|balea|\bkrem za\b'
+global_exclude = 'noodles|\bokus\b|\bpripr|\bproof\b|\bploc\.|cafemio|morske skoljke|\brolice\b|kitekat|wise cat|pedigre|sheba|gourmet|perfect fit|purina|\bcat\b|\bdog\b|\bpas\b|\bpsi\b|macka|macke|friskies|whiskas|felix|pedigree|\bpet\.|\bl\.pet|buddy|harmon|navlak|\bzlica|\bcetk|\bigr\.|zica za|deterg|\bhrana\b|vilmorin|\bsjeme\b|\bsjemen|naljepnic|\btorb|\bvrec(a|e|ica|ice)?\b|\bvrec\.|cjedil|posipac|rezac|\bnoz\b|pladanj|biljeznic|svrdl|tanjur|podmetac|loncanic|salvet|ukrasn|lampic|etiket|sampon|\bkupk|svijec|igrack|boca za|staklenk|poklopac|pritiskiv|gnjecil|cetkic|\bzub|rukav|posud|hrana za|za (pse|macke|pasa)\b|\bmacj|\bpasj|\bk-9\b|kalup|\bsprej|osvjezivac|deterdzent|omeksiv|\bset za\b|cracker|vezice|\bpick\b|ratluk|\bbom\.|bombon|magnet|cestitk|figur|dekoracij|folij|\bcips|chips|smoothie|limunad|gaz\. pice|\bsodo\b|bitter lemon|mocktail|spritz|siljil|olovk|\bol\.|\bsg\b|balea|\bkrem za\b|natikac|papuc|sandal|\bobuc|\bmajic|\bcarap|rukavic|\bkapa\b|tenisic|\bsljem'
 category_exclude = 'kozmet|ciscenj|kucanstv|toaletn|neprehran|^ostalo'
 
 # ───────────────────────── Mliječni proizvodi i jaja ─────────────────────────
@@ -365,7 +365,7 @@ target = 0.25
 min = 0.1
 max = 1.1
 include = 'losos|salmon'
-exclude = 'glav|burger|stapic|friskies|suha|mac|ma¬k|tortel|miau|mac\.|hrana|pastet|namaz|krem|pas\b|psi|macka|krmiv|sendv|ulje|omega|kapsul|sushi|pizza|tjestenin|salata|umak|riz'
+exclude = 'glav|burger|stapic|friskies|suha|mac|ma¬k|tortel|miau|mac\.|hrana|pastet|namaz|krem|pas\b|psi|macka|krmiv|sendv|ulje|omega|kapsul|sushi|pizza|tjestenin|salata|umak|riz|pita\b|pita |poke|bowl|pennet|salam|panir|salmoniz|pastrv|rolad|strudl|lasagn|quiche|tart|rezanc|lisnat|tijest|combo|\bbox\b|wrap|burrito|tacos'
 recipe = 'losos|salmon'
 
 [[item]]

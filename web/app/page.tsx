@@ -13,6 +13,10 @@ import { useLocation } from "@/lib/location";
 import { catEmoji, decodeBasket } from "@/lib/ui";
 
 export type Basket = Record<number, number>; // item_id -> količina (u "kataloškim" jedinicama)
+/** item_id -> zaključane marke (brands.slug) odabrane u izlogu; prazno/nepostojeće = bilo koja marka */
+export type Locks = Record<number, string[]>;
+/** item_id -> marke koje korisnik ne želi kupovati (skrivaju se iz izloga i iz izračuna) */
+export type Skips = Record<number, string[]>;
 type Tab = "katalog" | "recepti" | "kosarica";
 
 const KEY = "pk-basket-v1";
@@ -31,6 +35,8 @@ export default function Home() {
   const [chains, setChains] = useState<string[]>([]);
   const [toast, setToast] = useState<string | null>(null);
   const [cmp, setCmp] = useState<Item | null>(null); // otvorena usporedba marki
+  const [locks, setLocks] = useState<Locks>({}); // marke zaključane u izlogu
+  const [skips, setSkips] = useState<Skips>({}); // marke koje korisnik ne želi
   const toastT = useRef<ReturnType<typeof setTimeout>>(undefined);
   const L = useLocation();
 
@@ -54,6 +60,10 @@ export default function Home() {
       if (s) setBasket(JSON.parse(s));
       const c = localStorage.getItem(KEY + "-chains");
       if (c) setChains(JSON.parse(c));
+      const lk = localStorage.getItem(KEY + "-locks");
+      if (lk) setLocks(JSON.parse(lk));
+      const sk = localStorage.getItem(KEY + "-skips");
+      if (sk) setSkips(JSON.parse(sk));
     } catch {}
     // podijeljena košarica: #k=1x2,7,20
     const h = location.hash.match(/^#k=([\dx,]+)/);
@@ -69,6 +79,8 @@ export default function Home() {
   }, []);
   useEffect(() => { try { localStorage.setItem(KEY, JSON.stringify(basket)); } catch {} }, [basket]);
   useEffect(() => { try { localStorage.setItem(KEY + "-chains", JSON.stringify(chains)); } catch {} }, [chains]);
+  useEffect(() => { try { localStorage.setItem(KEY + "-locks", JSON.stringify(locks)); } catch {} }, [locks]);
+  useEffect(() => { try { localStorage.setItem(KEY + "-skips", JSON.stringify(skips)); } catch {} }, [skips]);
 
   const byId = useMemo(() => new Map(items.map((i) => [i.id, i])), [items]);
   const count = Object.keys(basket).length;
@@ -81,9 +93,43 @@ export default function Home() {
   const setQty = (id: number, q: number) =>
     setBasket((b) => {
       const n = { ...b };
-      if (q <= 0) delete n[id]; else n[id] = Math.min(99, q);
+      if (q <= 0) {
+        delete n[id];
+        setLocks((l) => { const m = { ...l }; delete m[id]; return m; });
+      } else n[id] = Math.min(99, q);
       return n;
     });
+  /** Izlog: "+ u košaricu" na kartici proizvoda → namirnica u košaricu + zaključana marka. */
+  const lock = (id: number, slug: string, label: string) => {
+    setBasket((b) => (b[id] ? b : { ...b, [id]: 1 }));
+    if (slug) setLocks((l) => ({ ...l, [id]: [...new Set([...(l[id] ?? []), slug])] }));
+    say(slug ? `${label} — tražim najjeftiniji u svakom lancu` : `Dodano: ${byId.get(id)?.name ?? ""}`);
+  };
+  const unlock = (id: number, slug: string) => {
+    setLocks((l) => {
+      const n = { ...l, [id]: (l[id] ?? []).filter((s) => s !== slug) };
+      if (!n[id].length) delete n[id];
+      return n;
+    });
+  };
+  /** "ovo ne kupujem": marka ispada iz izloga i iz izračuna košarice za tu namirnicu. */
+  const skip = (id: number, slug: string, label: string) => {
+    if (!slug) return;
+    setSkips((s) => ({ ...s, [id]: [...new Set([...(s[id] ?? []), slug])] }));
+    setLocks((l) => {
+      const n = { ...l, [id]: (l[id] ?? []).filter((x) => x !== slug) };
+      if (!n[id].length) delete n[id];
+      return n;
+    });
+    say(`${label} — više ti je ne nudim`);
+  };
+  const unskip = (id: number, slug: string) => {
+    setSkips((s) => {
+      const n = { ...s, [id]: (s[id] ?? []).filter((x) => x !== slug) };
+      if (!n[id].length) delete n[id];
+      return n;
+    });
+  };
   const addMany = (ids: number[]) => {
     const fresh = ids.filter((id) => !basket[id]).length;
     setBasket((b) => {
@@ -128,15 +174,21 @@ export default function Home() {
 
         <div className={"layout" + (tab === "kosarica" ? " single" : "")}>
           <section className="content">
-            {tab === "katalog" && <Catalog items={items} basket={basket} add={add} setQty={setQty} compare={setCmp} />}
+            {tab === "katalog" && (
+              <Catalog
+                items={items} basket={basket} add={add} setQty={setQty} compare={setCmp}
+                locks={locks} lock={lock} unlock={unlock}
+                skips={skips} skip={skip} unskip={unskip}
+              />
+            )}
             {tab === "recepti" && (
               <Recipes byId={byId} basket={basket} addMany={addMany} goBasket={() => setTab("kosarica")} />
             )}
             {tab === "kosarica" && (
               <Results
                 L={L} basket={basket} byId={byId} meta={meta} names={names} chains={chains} setChains={setChains}
-                setQty={setQty} clear={() => setBasket({})} goCatalog={() => setTab("katalog")} goRecipes={() => setTab("recepti")} say={say}
-                compare={setCmp}
+                setQty={setQty} clear={() => { setBasket({}); setLocks({}); }} goCatalog={() => setTab("katalog")} goRecipes={() => setTab("recepti")} say={say}
+                compare={setCmp} locks={locks} unlock={unlock} skips={skips} unskip={unskip}
               />
             )}
           </section>
@@ -145,7 +197,7 @@ export default function Home() {
             <aside className="side card">
               <div className="side-h">
                 <h3>Moja košarica</h3>
-                {count > 0 && <button className="link danger" onClick={() => setBasket({})}>Isprazni</button>}
+                {count > 0 && <button className="link danger" onClick={() => { setBasket({}); setLocks({}); }}>Isprazni</button>}
               </div>
               {!count && (
                 <div className="empty sm">
@@ -160,7 +212,7 @@ export default function Home() {
                   return (
                     <li key={id}>
                       <span className="em">{catEmoji(it.category)}</span>
-                      <span className="grow">{it.name}</span>
+                      <span className="grow">{it.name}{locks[+id]?.length ? <small className="lockmini"> 🔒 {locks[+id].length === 1 ? "1 marka" : `${locks[+id].length} marke`}</small> : null}</span>
                       <Qty n={q} set={(n) => setQty(+id, n)} size="sm" />
                     </li>
                   );

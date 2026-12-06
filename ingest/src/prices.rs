@@ -172,6 +172,8 @@ pub struct Offer {
     pub stores: usize,
     pub min_price: f64,
     pub max_price: f64,
+    /// sličica iz catalog/slike.json (naziv datoteke u web/public/p/)
+    pub img: Option<String>,
 }
 
 struct StoreRow {
@@ -236,6 +238,10 @@ fn process_chain(
             let size = size_from_name(&fname).or_else(|| size_from_columns(&g(cu), &g(cq)));
             let raw_brand = g(cbr);
             let canon = brands.resolve(&raw_brand, &fname);
+            // hrana za ljubimce često nosi isti naziv kao ljudska ("ONE SM LOSOS 450g")
+            if canon.as_ref().is_some_and(|b| b.kind == "ljubimci") {
+                continue;
+            }
             products.insert(
                 rec.get(ci).unwrap_or("").trim().to_string(),
                 Product {
@@ -351,6 +357,7 @@ fn process_chain(
                     stores: stores_n,
                     min_price,
                     max_price,
+                    img: None,
                 });
             }
         }
@@ -367,7 +374,7 @@ fn process_chain(
 /// Koliko ponuda (različitih marki) držimo po lancu i stavci.
 const OFFERS_PER_CHAIN: usize = 8;
 
-const OFFERS_DDL: &str = "CREATE TABLE IF NOT EXISTS offers (item_id INTEGER NOT NULL, chain TEXT NOT NULL, rank INTEGER NOT NULL, product_name TEXT NOT NULL, brand TEXT, brand_slug TEXT, ean TEXT, price REAL NOT NULL, packs INTEGER NOT NULL, cost REAL NOT NULL, size REAL, unit_price REAL, stores INTEGER NOT NULL, min_price REAL, max_price REAL); CREATE INDEX IF NOT EXISTS offers_item ON offers(item_id, rank); CREATE INDEX IF NOT EXISTS offers_brand ON offers(brand_slug);";
+const OFFERS_DDL: &str = "CREATE TABLE IF NOT EXISTS offers (item_id INTEGER NOT NULL, chain TEXT NOT NULL, rank INTEGER NOT NULL, product_name TEXT NOT NULL, brand TEXT, brand_slug TEXT, ean TEXT, price REAL NOT NULL, packs INTEGER NOT NULL, cost REAL NOT NULL, size REAL, unit_price REAL, stores INTEGER NOT NULL, min_price REAL, max_price REAL, img TEXT); CREATE INDEX IF NOT EXISTS offers_item ON offers(item_id, rank); CREATE INDEX IF NOT EXISTS offers_brand ON offers(brand_slug);";
 
 const BRANDS_DDL: &str = "CREATE TABLE IF NOT EXISTS brands (slug TEXT PRIMARY KEY, name TEXT NOT NULL, maker TEXT NOT NULL, kind TEXT NOT NULL, chains INTEGER NOT NULL, offers INTEGER NOT NULL);";
 
@@ -389,10 +396,35 @@ fn load_geo(path: &str) -> HashMap<String, (f64, f64, String)> {
     raw.into_iter().filter_map(|(k, v)| v.filter(|v| v.2 != "town").map(|v| (k, v))).collect()
 }
 
+/// catalog/slike.json (scripts/slike.py): EAN ili "n:<hash naziva>" -> "datoteka.webp" ("" = nema slike)
+fn load_images(path: &str) -> HashMap<String, String> {
+    let Ok(txt) = std::fs::read_to_string(path) else {
+        eprintln!("⚠ nema {path} — proizvodi bez slika");
+        return HashMap::new();
+    };
+    let raw: HashMap<String, String> = serde_json::from_str(&txt).unwrap_or_default();
+    raw.into_iter().filter(|(_, v)| !v.is_empty()).collect()
+}
+
+/// Ključ slike: EAN kad je ispravan, inače hash normaliziranog naziva (isto kao scripts/slike.py).
+fn img_key(ean: &str, name: &str) -> String {
+    let e = ean.trim();
+    if (8..=14).contains(&e.len()) && e.bytes().all(|b| b.is_ascii_digit()) {
+        return e.to_string();
+    }
+    // FNV-1a 64-bit (isti izračun u scripts/slike.py)
+    let mut h: u64 = 0xcbf2_9ce4_8422_2325;
+    for b in fold(name).bytes() {
+        h = (h ^ b as u64).wrapping_mul(0x100_0000_01b3);
+    }
+    format!("n:{h:016x}")
+}
+
 pub fn run(catalog: &str, brands_path: &str, cache: &str, out: &str, report: bool) -> Result<()> {
     let cat = Catalog::load(catalog)?;
     let brands = Brands::load(brands_path)?;
     let geo = load_geo("data/geo/stores.json");
+    let images = load_images("catalog/slike.json");
     let plan = plan_archives(Path::new(cache))?;
     let mut all_offers: Vec<Offer> = Vec::new();
     let mut chains_meta = Vec::new();
@@ -425,6 +457,16 @@ pub fn run(catalog: &str, brands_path: &str, cache: &str, out: &str, report: boo
 
     let mut all_offers = all_offers;
     let brand_rows = finalize_brands(&mut all_offers);
+
+    // sličice iz catalog/slike.json (scripts/slike.py ih skida u web/public/p/)
+    let mut sa_slikom = 0usize;
+    for o in all_offers.iter_mut() {
+        o.img = images.get(&img_key(&o.ean, &o.name)).cloned();
+        sa_slikom += o.img.is_some() as usize;
+    }
+    if !images.is_empty() {
+        eprintln!("🖼 slike: {sa_slikom}/{} ponuda", all_offers.len());
+    }
 
     if report {
         print_report(&cat, &all_offers);
@@ -487,7 +529,7 @@ pub fn run(catalog: &str, brands_path: &str, cache: &str, out: &str, report: boo
         "offers",
         &[
             "item_id", "chain", "rank", "product_name", "brand", "brand_slug", "ean", "price", "packs", "cost",
-            "size", "unit_price", "stores", "min_price", "max_price",
+            "size", "unit_price", "stores", "min_price", "max_price", "img",
         ],
         {
             let mut rank: HashMap<(usize, String), u32> = HashMap::new();
@@ -510,6 +552,7 @@ pub fn run(catalog: &str, brands_path: &str, cache: &str, out: &str, report: boo
                     o.stores.to_string(),
                     format!("{:.2}", o.min_price),
                     format!("{:.2}", o.max_price),
+                    o.img.as_ref().map(|s| q(s)).unwrap_or("NULL".into()),
                 ]
             }).collect::<Vec<_>>().into_iter()
         },

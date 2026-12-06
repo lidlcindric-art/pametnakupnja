@@ -1,18 +1,29 @@
 "use client";
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { fold, type Item } from "@/lib/api";
-import type { Basket } from "@/app/page";
+import type { Basket, Locks, Skips } from "@/app/page";
 import Qty from "@/components/Qty";
+import Izlog from "@/components/Izlog";
 import { catEmoji } from "@/lib/ui";
 
+const VIEW_KEY = "pk-view";
+
 export default function Catalog({
-  items, basket, add, setQty, compare,
+  items, basket, add, setQty, compare, locks, lock, unlock, skips, skip, unskip,
 }: {
   items: Item[]; basket: Basket; add: (id: number) => void; setQty: (id: number, q: number) => void;
   compare: (i: Item) => void;
+  locks: Locks; lock: (id: number, slug: string, label: string) => void; unlock: (id: number, slug: string) => void;
+  skips: Skips; skip: (id: number, slug: string, label: string) => void; unskip: (id: number, slug: string) => void;
 }) {
   const [q, setQ] = useState("");
   const [cat, setCat] = useState<string>("");
+  // "izlog" = vodoravni redovi stvarnih proizvoda sa slikama; "mreza" = brzo dodavanje namirnica
+  const [view, setView] = useState<"izlog" | "mreza">("izlog");
+  useEffect(() => {
+    try { const v = localStorage.getItem(VIEW_KEY); if (v === "mreza" || v === "izlog") setView(v); } catch {}
+  }, []);
+  useEffect(() => { try { localStorage.setItem(VIEW_KEY, view); } catch {} }, [view]);
   const cats = useMemo(() => [...new Set(items.map((i) => i.category))], [items]);
   const shown = useMemo(() => {
     const f = fold(q.trim());
@@ -36,6 +47,10 @@ export default function Catalog({
           />
           {q && <button className="x" onClick={() => setQ("")} aria-label="Obriši">✕</button>}
         </div>
+        <div className="viewsw" role="tablist" aria-label="Prikaz">
+          <button className={view === "izlog" ? "on" : ""} onClick={() => setView("izlog")} aria-pressed={view === "izlog"}>🖼 Izlog</button>
+          <button className={view === "mreza" ? "on" : ""} onClick={() => setView("mreza")} aria-pressed={view === "mreza"}>☰ Popis</button>
+        </div>
         <div className="scroller" role="tablist">
           <button className={"pill" + (!cat ? " on" : "")} onClick={() => setCat("")}>Sve</button>
           {cats.map((c) => (
@@ -49,7 +64,20 @@ export default function Catalog({
       {!items.length && (
         <div className="grid">{Array.from({ length: 12 }, (_, i) => <div key={i} className="item card skel" />)}</div>
       )}
-      {grouped.map(([c, list]) => (
+      {view === "izlog" && grouped.map(([c, list]) => (
+        <section key={c} className="group">
+          <h4>{catEmoji(c)} {c} <span>{list.length}</span></h4>
+          {list.map((i) => (
+            <Izlog
+              key={i.id} item={i} locked={locks[i.id] ?? []} lock={lock} unlock={unlock}
+              skipped={skips[i.id] ?? []} skip={skip} unskip={unskip}
+              inBasket={!!basket[i.id]} compare={compare}
+            />
+          ))}
+        </section>
+      ))}
+
+      {view === "mreza" && grouped.map(([c, list]) => (
         <section key={c} className="group">
           <h4>{catEmoji(c)} {c} <span>{list.length}</span></h4>
           <div className="grid">

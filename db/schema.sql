@@ -63,7 +63,8 @@ CREATE TABLE IF NOT EXISTS offers (
   unit_price   REAL,
   stores       INTEGER NOT NULL,
   min_price    REAL,
-  max_price    REAL
+  max_price    REAL,
+  img          TEXT            -- naziv sličice u web/public/p/ (scripts/slike.py), NULL = nema slike
 );
 CREATE INDEX IF NOT EXISTS offers_item ON offers(item_id, rank);
 -- Indeks po marki stvara data/prices.sql (tablicu offers svaki put iznova gradi ingest),

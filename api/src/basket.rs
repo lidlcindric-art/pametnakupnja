@@ -11,6 +11,13 @@ pub struct BasketItem {
     pub id: i64,
     #[serde(default = "one")]
     pub qty: f64,
+    /// Zaključane marke SAMO za ovu namirnicu (brands.slug; prazno = sve).
+    /// Iz izloga: "želim Dukat mlijeko" → traži najjeftiniji Dukat u svakom lancu.
+    #[serde(default)]
+    pub brands: Vec<String>,
+    /// Marke koje korisnik ne želi kupovati ("ovo mi ne nudi") — izbacuju se iz izbora.
+    #[serde(default)]
+    pub skip: Vec<String>,
 }
 fn one() -> f64 {
     1.0
@@ -46,6 +53,8 @@ struct OfferRow {
     brand_kind: Option<String>,
     #[serde(default)]
     ean: Option<String>,
+    #[serde(default)]
+    img: Option<String>,
     price: f64,
     size: Option<f64>,
     unit_price: Option<f64>,
@@ -84,6 +93,8 @@ pub struct Line {
     maker: Option<String>,
     brand_kind: Option<String>,
     ean: Option<String>,
+    /// sličica u /p/<img> (NULL = nemamo sliku)
+    img: Option<String>,
     price: f64,
     packs: u32,
     cost: f64,
@@ -167,7 +178,7 @@ pub async fn compute(db: &D1Database, req: BasketReq) -> Result<BasketResp> {
     let offers: Vec<OfferRow> = db
         .prepare(format!(
             "SELECT o.item_id, o.chain, o.product_name, o.brand, o.brand_slug, b.name AS brand_name,
-                    b.maker, b.kind AS brand_kind, o.ean, o.price, o.size, o.unit_price, o.stores,
+                    b.maker, b.kind AS brand_kind, o.ean, o.img, o.price, o.size, o.unit_price, o.stores,
                     o.min_price, o.max_price
              FROM offers o LEFT JOIN brands b ON b.slug = o.brand_slug
              WHERE o.item_id IN ({ph})"
@@ -201,17 +212,41 @@ pub async fn compute(db: &D1Database, req: BasketReq) -> Result<BasketResp> {
 
     // filtar marki / proizvođača (prazno = bez ograničenja)
     let want_brands: HashSet<&str> = req.brands.iter().map(|s| s.as_str()).collect();
+    // zaključane marke po pojedinoj namirnici (izlog): item_id -> {slug}
+    let mut po_stavci: HashMap<i64, HashSet<&str>> = HashMap::new();
+    let mut skip_stavke: HashMap<i64, HashSet<&str>> = HashMap::new();
+    for it in &req.items {
+        if !it.brands.is_empty() {
+            po_stavci.insert(it.id, it.brands.iter().map(|s| s.as_str()).collect());
+        }
+        if !it.skip.is_empty() {
+            skip_stavke.insert(it.id, it.skip.iter().map(|s| s.as_str()).collect());
+        }
+    }
     let want_makers: HashSet<&str> = req.makers.iter().map(|s| s.as_str()).collect();
 
     // najbolja ponuda po (lanac, stavka) uz preračun pakiranja za traženu količinu
     let mut best: HashMap<(String, i64), Line> = HashMap::new();
     for o in offers {
         let Some(it) = items.get(&o.item_id) else { continue };
-        if !want_brands.is_empty() && !o.brand_slug.as_deref().is_some_and(|s| want_brands.contains(s)) {
-            continue;
+        if skip_stavke
+            .get(&o.item_id)
+            .is_some_and(|s| o.brand_slug.as_deref().is_some_and(|b| s.contains(b)))
+        {
+            continue; // korisnik je rekao da ovu marku ne želi
         }
-        if !want_makers.is_empty() && !o.maker.as_deref().is_some_and(|m| want_makers.contains(m)) {
-            continue;
+        if let Some(lock) = po_stavci.get(&o.item_id) {
+            // namirnica ima zaključanu marku → globalni filtri je ne diraju
+            if !o.brand_slug.as_deref().is_some_and(|s| lock.contains(s)) {
+                continue;
+            }
+        } else {
+            if !want_brands.is_empty() && !o.brand_slug.as_deref().is_some_and(|s| want_brands.contains(s)) {
+                continue;
+            }
+            if !want_makers.is_empty() && !o.maker.as_deref().is_some_and(|m| want_makers.contains(m)) {
+                continue;
+            }
         }
         let q = qty.get(&o.item_id).copied().unwrap_or(1.0);
         let packs = packs_for(it, q, o.size);
@@ -235,6 +270,7 @@ pub async fn compute(db: &D1Database, req: BasketReq) -> Result<BasketResp> {
                     maker: o.maker,
                     brand_kind: o.brand_kind,
                     ean: o.ean.filter(|e| e.len() >= 8 && e.bytes().all(|b| b.is_ascii_digit())),
+                    img: o.img.filter(|s| !s.is_empty()),
                     price: o.price,
                     packs,
                     cost,

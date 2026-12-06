@@ -338,3 +338,46 @@ body:has(.recipe) .fab{display:none}
 .chiprow .wrapchips{flex:1;min-width:0}
 .cmp-o .tag{flex:none;min-width:84px}
 .cmp .cook-body{max-width:840px}
+
+/* ───────── Izlog (Izlog.tsx): Netflix-stil red kartica proizvoda ───────── */
+.viewsw{display:inline-flex;gap:2px;background:var(--bg2,#1a1a1a1a);border:1px solid var(--line,#8883);border-radius:10px;padding:2px;margin:6px 0}
+.viewsw button{border:0;background:transparent;color:inherit;padding:6px 12px;border-radius:8px;font:inherit;cursor:pointer}
+.viewsw button.on{background:var(--acc,#2563eb);color:#fff}
+.izlog{margin:10px 0 18px}
+.izlog>header{display:flex;align-items:center;gap:10px;margin:0 0 6px}
+.izlog>header h5{margin:0;font-size:1rem;display:flex;align-items:center;gap:7px;flex-wrap:wrap}
+.izlog-lock,.izlog-in{font-size:.72rem;font-weight:600;padding:2px 7px;border-radius:999px;background:#16a34a22;color:#16a34a}
+.izlog-in{background:#8882;color:inherit;opacity:.75}
+.izlog-act{margin-left:auto;display:flex;align-items:center;gap:6px}
+.izlog-act .arr{width:28px;height:28px;border-radius:50%;border:1px solid var(--line,#8883);background:transparent;color:inherit;cursor:pointer;line-height:1}
+.izlog-red{display:flex;gap:10px;overflow-x:auto;scroll-snap-type:x proximity;padding:2px 2px 8px;scrollbar-width:thin}
+.izlog-red>*{scroll-snap-align:start}
+.izlog-err{margin:8px 2px;opacity:.7;font-size:.88rem}
+.pcard{flex:0 0 160px;display:flex;flex-direction:column;border:1px solid var(--line,#8883);border-radius:12px;overflow:hidden;background:var(--card,#fff1)}
+.pcard.on{border-color:#16a34a;box-shadow:0 0 0 1px #16a34a inset}
+.pcard.skel{height:250px;background:linear-gradient(90deg,#8881,#8883,#8881);background-size:200% 100%;animation:sk 1.2s linear infinite}
+@keyframes sk{to{background-position:-200% 0}}
+.pimg{position:relative;aspect-ratio:1;display:flex;align-items:center;justify-content:center;background:#fff;overflow:hidden}
+.pimg img{width:100%;height:100%;object-fit:contain}
+.pimg-no{font-size:2.4rem;opacity:.35}
+.pbadge{position:absolute;left:6px;top:6px;font-size:.62rem;font-weight:700;background:#16a34a;color:#fff;padding:2px 6px;border-radius:999px}
+.pbadge.priv{top:auto;bottom:6px;background:#0008}
+.pbody{display:flex;flex-direction:column;gap:3px;padding:8px}
+.pbrand{font-size:.9rem;line-height:1.15}
+.pname{font-size:.72rem;opacity:.7;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.pmeta{font-size:.68rem;opacity:.6}
+.pcijena{display:flex;align-items:baseline;gap:6px;margin:4px 0 6px}
+.pcijena b{font-size:1.05rem}
+.pcijena span{font-size:.68rem;opacity:.65}
+.pcard .btn.block{padding:6px;font-size:.8rem}
+.lockchip,.lockmini{font-size:.68rem}
+.lockchip{margin-left:6px;border:1px solid #16a34a55;background:#16a34a18;color:#16a34a;border-radius:999px;padding:1px 7px;cursor:pointer}
+.lockmini{opacity:.7}
+@media(max-width:560px){.pcard{flex-basis:140px}}
+
+.izlog-skip{font-size:.72rem;border:1px solid var(--line,#8883);background:transparent;color:inherit;opacity:.7;border-radius:999px;padding:2px 8px;cursor:pointer}
+.pact{display:flex;gap:6px}
+.pact .btn{flex:1;padding:6px;font-size:.8rem}
+.pno{width:32px;border:1px solid var(--line,#8883);background:transparent;color:inherit;border-radius:8px;cursor:pointer;opacity:.6;font-size:.9rem}
+.pno:hover{opacity:1;border-color:#dc2626;color:#dc2626}
+.lockchip.no{border-color:#dc262655;background:#dc262618;color:#dc2626}

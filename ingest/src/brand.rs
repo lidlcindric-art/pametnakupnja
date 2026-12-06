@@ -46,7 +46,7 @@ pub struct Brand {
     pub name: String,
     /// Proizvođač — nadređena grupa za filtriranje (Vindija za 'Z bregov).
     pub maker: String,
-    /// "robna" ili "trgovacka" (vlastita marka lanca).
+    /// "robna", "trgovacka" (vlastita marka lanca) ili "ljubimci" (izbacuje se iz kataloga).
     pub kind: String,
     /// true = marka nije bila u cjeniku, izvučena je iz naziva proizvoda.
     pub from_name: bool,

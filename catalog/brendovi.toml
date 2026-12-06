@@ -15,7 +15,8 @@
 #   4. ako ni to ne uspije, očišćeni `brand` postaje marka sam za sebe.
 #
 # `maker` = proizvođač (nadređena grupa za filtriranje; zadano = `name`).
-# `kind`  = "robna" (zadano) ili "trgovacka" (vlastita marka lanca).
+# `kind`  = "robna" (zadano), "trgovacka" (vlastita marka lanca) ili "ljubimci"
+#           (hrana/oprema za ljubimce — ingest te proizvode izbacuje iz kataloga).
 # Vlastite marke koje nisu ovdje ingest prepoznaje sam: marka koja se pojavljuje
 # u samo jednom lancu (≥ 8 proizvoda) označava se kao trgovačka marka tog lanca.
 
@@ -1232,3 +1233,268 @@ maker = "Lidl"
 kind = "trgovacka"
 match = 'lidl'
 in_name = false
+
+# ───────────────────── Hrana i oprema za ljubimce ─────────────────────
+# kind = "ljubimci" → ingest takve proizvode uopće ne uzima u katalog
+# (nazivi su im isti kao ljudskoj hrani: "ONE SM LOSOS 450g", "CESAR ADULT PILETINA LOSOS").
+
+[[brand]]
+slug = "friskies"
+name = "Friskies"
+kind = "ljubimci"
+match = 'friskies'
+
+[[brand]]
+slug = "whiskas"
+name = "Whiskas"
+kind = "ljubimci"
+match = 'whiskas'
+
+[[brand]]
+slug = "pedigree"
+name = "Pedigree"
+kind = "ljubimci"
+match = 'pedigree'
+
+[[brand]]
+slug = "chappi"
+name = "Chappi"
+kind = "ljubimci"
+match = 'chappi'
+
+[[brand]]
+slug = "kitekat"
+name = "Kitekat"
+kind = "ljubimci"
+match = 'kitekat'
+
+[[brand]]
+slug = "sheba"
+name = "Sheba"
+kind = "ljubimci"
+match = 'sheba'
+
+[[brand]]
+slug = "felix"
+name = "Felix"
+kind = "ljubimci"
+match = 'felix'
+
+[[brand]]
+slug = "perfect-fit"
+name = "Perfect Fit"
+kind = "ljubimci"
+match = 'perfect ?fit'
+
+[[brand]]
+slug = "dreamies"
+name = "Dreamies"
+kind = "ljubimci"
+match = 'dreamies'
+
+[[brand]]
+slug = "gimcat"
+name = "GimCat"
+kind = "ljubimci"
+match = 'gimcat'
+
+[[brand]]
+slug = "churu"
+name = "Churu"
+kind = "ljubimci"
+match = 'churu'
+
+[[brand]]
+slug = "wanpy"
+name = "Wanpy"
+kind = "ljubimci"
+match = 'wanpy'
+
+[[brand]]
+slug = "whimzees"
+name = "Whimzees"
+kind = "ljubimci"
+match = 'whimzees'
+
+[[brand]]
+slug = "dentastix"
+name = "Dentastix"
+kind = "ljubimci"
+match = 'dentastix'
+
+[[brand]]
+slug = "animonda"
+name = "Animonda"
+kind = "ljubimci"
+match = 'animonda'
+
+[[brand]]
+slug = "beaphar"
+name = "Beaphar"
+kind = "ljubimci"
+match = 'beaphar'
+
+[[brand]]
+slug = "trixie"
+name = "Trixie"
+kind = "ljubimci"
+match = 'trixie'
+
+[[brand]]
+slug = "ferplast"
+name = "Ferplast"
+kind = "ljubimci"
+match = 'ferplast'
+
+[[brand]]
+slug = "vitakraft"
+name = "Vitakraft"
+kind = "ljubimci"
+match = 'vitakraft'
+
+[[brand]]
+slug = "fish4dogs"
+name = "Fish4Dogs"
+kind = "ljubimci"
+match = 'fish4dogs'
+
+[[brand]]
+slug = "happy-dog"
+name = "Happy Dog"
+kind = "ljubimci"
+match = 'happy ?dog'
+
+[[brand]]
+slug = "dogs-creek"
+name = "Dogs Creek"
+kind = "ljubimci"
+match = 'dogs ?creek'
+
+[[brand]]
+slug = "smart-dog"
+name = "Smart Dog"
+kind = "ljubimci"
+match = 'smart ?dog'
+
+[[brand]]
+slug = "zoo-royal"
+name = "Zoo Royal"
+kind = "ljubimci"
+match = 'zoo ?royal'
+
+[[brand]]
+slug = "anione"
+name = "AniOne"
+kind = "ljubimci"
+match = 'anione'
+
+[[brand]]
+slug = "real-nature"
+name = "Real Nature"
+kind = "ljubimci"
+match = 'real ?nature'
+
+[[brand]]
+slug = "multifit"
+name = "Multifit"
+kind = "ljubimci"
+match = 'multifit'
+
+[[brand]]
+slug = "nashiday"
+name = "Nashiday"
+kind = "ljubimci"
+match = 'nashiday'
+
+[[brand]]
+slug = "petties"
+name = "Petties"
+kind = "ljubimci"
+match = 'petties'
+
+[[brand]]
+slug = "chrysantem"
+name = "Chrysantem"
+kind = "ljubimci"
+match = 'chrysantem'
+
+[[brand]]
+slug = "lechat"
+name = "LeChat"
+kind = "ljubimci"
+match = 'lechat'
+
+[[brand]]
+slug = "purina"
+name = "Purina"
+kind = "ljubimci"
+match = 'purina'
+
+[[brand]]
+slug = "mars-petcare"
+name = "Mars Petcare"
+kind = "ljubimci"
+match = 'mars ?petcare'
+
+[[brand]]
+slug = "purina-one"
+name = "One"
+kind = "ljubimci"
+in_name = false
+match = 'one'
+
+[[brand]]
+slug = "cesar"
+name = "Cesar"
+kind = "ljubimci"
+in_name = false
+match = 'cesar'
+
+[[brand]]
+slug = "tomi"
+name = "Tomi"
+kind = "ljubimci"
+in_name = false
+match = 'tomi'
+
+[[brand]]
+slug = "friends-pet"
+name = "Friends"
+kind = "ljubimci"
+in_name = false
+match = 'friends?'
+
+[[brand]]
+slug = "brit-pet"
+name = "Brit"
+kind = "ljubimci"
+in_name = false
+match = 'brit'
+
+[[brand]]
+slug = "premiere-pet"
+name = "Premiere"
+kind = "ljubimci"
+in_name = false
+match = 'premiere'
+
+[[brand]]
+slug = "scotty"
+name = "Scotty"
+kind = "ljubimci"
+in_name = false
+match = 'scotty'
+
+[[brand]]
+slug = "fit-fun"
+name = "Fit+Fun"
+kind = "ljubimci"
+in_name = false
+match = 'fit\+fun'
+
+[[brand]]
+slug = "zoofari"
+name = "Zoofari"
+kind = "ljubimci"
+in_name = false
+match = 'zoofari'
