@@ -178,9 +178,8 @@ export default function Home() {
             Cijene: <a href="https://cijene.dev" target="_blank" rel="noreferrer">cijene.dev</a> — javni cjenici trgovaca
             (Odluka o objavi cjenika). Recepti:{" "}
             <a href="https://www.coolinarika.com" target="_blank" rel="noreferrer">Coolinarika</a> — samo sastojci i
-            poveznica na izvorni recept. Cijene su informativne.
+            poveznica na izvorni recept.
           </p>
-          <p><a href="https://github.com/lidlcindric-art/pametnakupnja" target="_blank" rel="noreferrer">GitHub</a></p>
         </footer>
       </main>
 
