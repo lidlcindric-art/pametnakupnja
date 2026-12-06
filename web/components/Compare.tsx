@@ -9,6 +9,12 @@ const SORTS: { id: Sort; label: string }[] = [
   { id: "price", label: "cijena pakiranja" },
 ];
 
+/** 1 proizvođač · 2 proizvođača · 5 proizvođača */
+const plural = (n: number, one: string, few: string, many: string) => {
+  const d = n % 10, dd = n % 100;
+  return `${n} ${d === 1 && dd !== 11 ? one : d >= 2 && d <= 4 && (dd < 12 || dd > 14) ? few : many}`;
+};
+
 const key = (o: OfferRow) => o.brand_slug ?? "~";
 const val = (o: OfferRow, s: Sort) => (s === "unit" ? (o.unit_price ?? Infinity) : s === "cost" ? o.cost : o.price);
 
@@ -75,7 +81,9 @@ export default function Compare({ item, close, add, inBasket }: {
         <span className="grow">
           <b>{item.name}</b>
           <small className="muted">
-            {d ? `${d.brands.length} marki · ${makerList.length} proizvođača · ${d.offers.length} ponuda` : "učitavam…"}
+            {d
+              ? `${plural(d.brands.length, "marka", "marke", "marki")} · ${plural(makerList.length, "proizvođač", "proizvođača", "proizvođača")} · ${plural(d.offers.length, "ponuda", "ponude", "ponuda")}`
+              : "učitavam…"}
           </small>
         </span>
         <button className={"btn sm" + (inBasket ? "" : " primary")} onClick={() => add(item.id)} disabled={inBasket}>
@@ -103,27 +111,37 @@ export default function Compare({ item, close, add, inBasket }: {
             <details className="card filt" open>
               <summary>
                 <span>🏭 Proizvođač i marka</span>
-                <span className="muted small">{brands.length ? `${brands.length} marki` : makers.length ? `${makers.length} proizvođača` : "sve"}</span>
+                <span className="muted small">
+                  {brands.length ? plural(brands.length, "marka", "marke", "marki")
+                    : makers.length ? plural(makers.length, "proizvođač", "proizvođača", "proizvođača")
+                    : "sve"}
+                </span>
               </summary>
               <div className="wrapchips">
                 <button className={"pill" + (!kind ? " on" : "")} onClick={() => setKind("")}>Sve marke</button>
                 <button className={"pill" + (kind === "robna" ? " on" : "")} onClick={() => setKind("robna")}>Robne</button>
                 <button className={"pill" + (kind === "trgovacka" ? " on" : "")} onClick={() => setKind("trgovacka")}>Trgovačke</button>
               </div>
-              <div className="wrapchips">
+              <div className="chiprow">
+                <span className="muted xs lbl">Proizvođač</span>
+                <div className="wrapchips">
                 {makerList.map(([m, n]) => (
                   <button key={m} className={"pill" + (makers.includes(m) ? " on" : "")} onClick={() => { toggle(makers, setMakers, m); setBrands([]); }}>
                     {m} <span className="cnt">{n}</span>
                   </button>
                 ))}
+                </div>
               </div>
-              <div className="wrapchips">
+              <div className="chiprow">
+                <span className="muted xs lbl">Marka</span>
+                <div className="wrapchips">
                 {brandList.map((b) => (
                   <button key={b.slug ?? "~"} className={"pill" + (brands.includes(b.slug ?? "~") ? " on" : "")}
                     onClick={() => toggle(brands, setBrands, b.slug ?? "~")}>
                     {b.name}{b.kind === "trgovacka" ? " 🏪" : ""}
                   </button>
                 ))}
+                </div>
               </div>
               {(makers.length > 0 || brands.length > 0 || kind) && (
                 <button className="link" onClick={() => { setMakers([]); setBrands([]); setKind(""); }}>Poništi filtre</button>
@@ -140,7 +158,7 @@ export default function Compare({ item, close, add, inBasket }: {
                     <b>{g.name}</b>
                     <span className="muted small">
                       {g.maker && g.maker !== g.name ? g.maker : g.kind === "trgovacka" ? "trgovačka marka" : "—"}
-                      {g.kind === "trgovacka" ? " 🏪" : ""} · {g.rows.length} {g.rows.length === 1 ? "ponuda" : "ponuda"}
+                      {g.kind === "trgovacka" ? " 🏪" : ""} · {plural(g.rows.length, "ponuda", "ponude", "ponuda")}
                     </span>
                   </span>
                   <span className="r">

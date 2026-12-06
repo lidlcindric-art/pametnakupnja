@@ -333,5 +333,8 @@ body:has(.recipe) .fab{display:none}
 .cmp-o .grow>.xs{display:block}
 .cmp-o .r{text-align:right;flex:none}
 .cmp-bh .r>*,.cmp-o .r>*{display:block}
+.chiprow{display:flex;gap:8px;align-items:flex-start;margin-top:8px}
+.chiprow .lbl{flex:none;width:72px;padding-top:6px;text-transform:uppercase;letter-spacing:.04em}
+.chiprow .wrapchips{flex:1;min-width:0}
 .cmp-o .tag{flex:none;min-width:84px}
 .cmp .cook-body{max-width:840px}
