@@ -40,6 +40,8 @@ export type BasketResp = {
   radius_km: number | null; stores_in_radius: number;
 };
 export type Where = { lat: number; lon: number; radius_km: number } | null;
+/** mjesto iz /api/places — ručna zamjena za GPS */
+export type Place = { city: string; lat: number; lon: number; stores: number };
 
 async function j<T>(r: Response): Promise<T> {
   if (!r.ok) {
@@ -78,6 +80,8 @@ export const api = {
       throw e;
     }
   },
+  places: (q: string) =>
+    fetch(`/api/places?q=${encodeURIComponent(q)}`).then(j<{ places: Place[] }>),
   stores: (lat: number, lon: number, radius: number) =>
     fetch(`/api/stores?lat=${lat}&lon=${lon}&radius=${radius}`).then(j<{ radius_km: number; stores: NearStore[] }>),
 };

@@ -381,3 +381,10 @@ body:has(.recipe) .fab{display:none}
 .pno{width:32px;border:1px solid var(--line,#8883);background:transparent;color:inherit;border-radius:8px;cursor:pointer;opacity:.6;font-size:.9rem}
 .pno:hover{opacity:1;border-color:#dc2626;color:#dc2626}
 .lockchip.no{border-color:#dc262655;background:#dc262618;color:#dc2626}
+
+/* ── Ručni unos mjesta (LocationBar): rezerva kad GPS ne radi ── */
+.mjesto{margin:6px 0}
+.mjesto input{width:100%;padding:8px 10px;border:1px solid var(--line,#8883);border-radius:10px;background:transparent;color:inherit;font-size:.9rem}
+ul.mjesta{list-style:none;margin:4px 0 0;padding:0;max-height:200px;overflow:auto}
+ul.mjesta button{display:flex;justify-content:space-between;gap:8px;width:100%;padding:7px 8px;border:0;border-radius:8px;background:transparent;color:inherit;cursor:pointer;font-size:.88rem;text-align:left}
+ul.mjesta button:hover{background:var(--accent,#8882)}

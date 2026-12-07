@@ -1,18 +1,61 @@
 "use client";
 import { useEffect, useRef, useState } from "react";
-import { api, type NearStore } from "@/lib/api";
+import { api, type NearStore, type Place } from "@/lib/api";
 import { directionsUrl, type LocState } from "@/lib/location";
 
 const RADII = [2, 5, 10, 20];
 
 function statusText(L: LocState) {
+  if (L.status === "ok" && L.src === "rucno") return `Mjesto: ${L.place}`;
   switch (L.status) {
     case "waiting": return "Tražim lokaciju…";
-    case "denied": return "Pristup lokaciji je odbijen — dopusti ga u postavkama preglednika.";
-    case "error": return "Lokacija trenutno nije dostupna.";
-    case "unsupported": return "Uređaj ne podržava lokaciju.";
+    case "denied": return "Pristup lokaciji je odbijen — dopusti ga u postavkama preglednika ili upiši mjesto.";
+    case "error": return "GPS ne daje lokaciju — upiši mjesto ispod.";
+    case "unsupported": return "Uređaj ne podržava lokaciju — upiši mjesto ispod.";
     default: return null;
   }
+}
+
+/** Ručni unos mjesta — radi uvijek, i bez GPS-a. */
+function MjestoUnos({ L }: { L: LocState }) {
+  const [q, setQ] = useState("");
+  const [lista, setLista] = useState<Place[] | null>(null);
+  const [trazi, setTrazi] = useState(false);
+  useEffect(() => {
+    const t = q.trim();
+    if (t.length < 2) { setLista(null); return; }
+    setTrazi(true);
+    const id = setTimeout(() => {
+      api.places(t).then((r) => setLista(r.places)).catch(() => setLista([])).finally(() => setTrazi(false));
+    }, 250);
+    return () => clearTimeout(id);
+  }, [q]);
+
+  return (
+    <div className="mjesto">
+      <input
+        type="search" value={q} onChange={(e) => setQ(e.target.value)}
+        placeholder="Upiši mjesto (npr. Rijeka)" aria-label="Mjesto"
+        autoComplete="address-level2" enterKeyHint="search"
+      />
+      {trazi && <p className="muted small">Tražim…</p>}
+      {lista?.length === 0 && q.trim().length > 1 && !trazi && (
+        <p className="muted small">Nema mjesta s tim imenom među poslovnicama.</p>
+      )}
+      {!!lista?.length && (
+        <ul className="mjesta">
+          {lista.map((p) => (
+            <li key={p.city}>
+              <button onClick={() => { L.setPlace(p.lat, p.lon, p.city); setQ(""); setLista(null); }}>
+                <span>{p.city}</span>
+                <span className="km">{p.stores} {p.stores === 1 ? "poslovnica" : "poslovnica"}</span>
+              </button>
+            </li>
+          ))}
+        </ul>
+      )}
+    </div>
+  );
 }
 
 function Radii({ L }: { L: LocState }) {
@@ -50,6 +93,12 @@ export function LocationPill({ L }: { L: LocState }) {
           <b>Trgovine u krugu</b>
           {statusText(L) && <p className="muted small">{statusText(L)}</p>}
           <Radii L={L} />
+          {(L.status === "denied" || L.status === "error" || L.status === "unsupported" || L.src === "rucno") && (
+            <>
+              <MjestoUnos L={L} />
+              <button className="link" onClick={L.retry}>Pokušaj ponovno GPS-om</button>
+            </>
+          )}
           <button className="link danger" onClick={() => { L.disable(); setOpen(false); }}>Isključi lokaciju</button>
         </div>
       )}
@@ -71,7 +120,7 @@ export default function LocationBar({ L, names }: { L: LocState; names: Map<stri
         <div className="loc-ic">📍</div>
         <div className="grow">
           <b>Samo trgovine u blizini</b>
-          <p className="muted small">Usporedi lance koji imaju poslovnicu do 5 km od tebe.</p>
+          <p className="muted small">Usporedi lance koji imaju poslovnicu do 5 km od tebe. Ako GPS ne radi, mjesto možeš upisati.</p>
         </div>
         <button className="btn primary sm" onClick={L.enable}>Uključi</button>
       </div>
@@ -91,6 +140,15 @@ export default function LocationBar({ L, names }: { L: LocState; names: Map<stri
         <button className="link muted" onClick={L.disable} aria-label="Isključi lokaciju">✕</button>
       </div>
       {L.status === "ok" && <Radii L={L} />}
+      {(L.status === "denied" || L.status === "error" || L.status === "unsupported") && (
+        <>
+          <MjestoUnos L={L} />
+          <button className="link" onClick={L.retry}>Pokušaj ponovno GPS-om</button>
+        </>
+      )}
+      {L.status === "ok" && L.src === "rucno" && (
+        <button className="link muted small" onClick={L.retry}>Koristi GPS umjesto mjesta</button>
+      )}
       {stores && stores.length > 0 && (
         <details className="near">
           <summary>Prikaži poslovnice</summary>

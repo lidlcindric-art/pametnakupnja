@@ -208,6 +208,17 @@ async fn fetch(req: Request, env: Env, _ctx: Context) -> Result<Response> {
             let st = geo::nearby(&ctx.env.d1("DB")?, lat, lon, r).await?;
             json(&serde_json::json!({ "radius_km": r, "stores": st }), 300)
         })
+        .get_async("/api/places", |req, ctx| async move {
+            // GET /api/places?q=rije — rezerva kad GPS ne radi: korisnik upiše mjesto
+            let url = req.url()?;
+            let p: std::collections::HashMap<String, String> = url.query_pairs().into_owned().collect();
+            let q = p.get("q").map(String::as_str).unwrap_or("").trim();
+            if q.chars().count() < 2 {
+                return err("upiši barem dva znaka", 400);
+            }
+            let pl = geo::places(&ctx.env.d1("DB")?, q).await?;
+            json(&serde_json::json!({ "places": pl }), 86400)
+        })
         .get_async("/api/img/:ean", |_, ctx| async move {
             let ean = ctx.param("ean").cloned().unwrap_or_default();
             product_image(&ean).await
