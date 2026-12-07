@@ -135,16 +135,14 @@ def ocjena(nas: str, njihov: str, brand: str | None = None) -> float:
         return 0.0
     s = len(a & b) / len(a)
     nj = fold(njihov)
-    if brand:
-        bt = set(tokens(brand))
-        # znamo marku: Konzumov rezultat mora sadržavati barem dio njezina imena
-        if bt and not (bt & b):
-            return 0.0
-    else:
-        # ne znamo marku: ne dopusti da sliku dade tuđa trgovačka marka
-        if any(nj.startswith(p) for p in PRIVATNE):
-            return 0.0
-    return s
+    bt = set(tokens(brand)) if brand else set()
+    if bt and (bt & b):
+        return s  # marka se poklapa — najsigurniji slučaj
+    # marka se ne poklapa (ili je ne znamo): slika smije doći samo ako je naziv
+    # gotovo identičan i ako rezultat nije tuđa trgovačka marka
+    if any(nj.startswith(p) for p in PRIVATNE):
+        return 0.0
+    return s if s >= 0.65 else 0.0
 
 
 def nadji_sliku(name: str, brand: str | None) -> tuple[str, str] | None:
