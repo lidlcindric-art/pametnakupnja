@@ -3,7 +3,7 @@
 
 Cjenici (cijene.dev) ne sadrže slike, pa se slika traži po nazivu proizvoda u
 Konzumovoj tražilici (jedini lanac s javno dostupnim rezultatima bez prijave).
-Nađena slika se SKIDA i konvertira u 200 px webp u `web/public/p/`, tako da
+Nađena slika se SKIDA i konvertira u 400 px webp u `web/public/p/`, tako da
 aplikacija ne ovisi o tuđem CDN-u (hotlink puca i troši tuđi promet).
 
 Mapiranje ključ → datoteka ide u `catalog/slike.json`; ingest to čita i upisuje
@@ -35,7 +35,7 @@ ROOT = pathlib.Path(__file__).resolve().parent.parent
 MAP = ROOT / "catalog" / "slike.json"
 OUT = ROOT / "web" / "public" / "p"
 UA = "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131 Safari/537.36"
-THUMB = 200
+THUMB = 400  # 2x za kartice izloga (~220 CSS px) na retina ekranima
 PAUZA = 0.8  # s između upita, da ne gnjavimo tuđi server
 
 # tokeni koji ne pomažu podudaranju (mjere, pakiranja, šum iz cjenika)
@@ -189,6 +189,10 @@ def main() -> int:
     ap = argparse.ArgumentParser()
     ap.add_argument("--db", default="/tmp/pk.db", help="sqlite s tablicom offers")
     ap.add_argument("--limit", type=int, default=400, help="koliko novih proizvoda po pokretanju")
+    ap.add_argument(
+        "--ponovi", action="store_true",
+        help="ponovno skini i one koji već imaju sliku (npr. nakon povećanja THUMB)",
+    )
     args = ap.parse_args()
 
     mapa: dict[str, str] = json.loads(MAP.read_text()) if MAP.exists() else {}
@@ -205,7 +209,7 @@ def main() -> int:
         if novih >= args.limit:
             break
         k = key_for(ean, name)
-        if k in mapa:  # "" = već probano i nema slike
+        if k in mapa and not (args.ponovi and mapa[k]):  # "" = već probano i nema slike
             continue
         hit = nadji_sliku(name, brand)
         if not hit:
